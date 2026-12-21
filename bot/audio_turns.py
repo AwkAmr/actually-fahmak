@@ -227,49 +227,53 @@ def prime_voice_receive(vc) -> None:
 
 
 def attach_dave_decryption(vc, sink=None) -> None:
-    """Patch py-cord 2.8's PacketRouter.feed_rtp to decrypt Discord DAVE E2EE audio frames."""
+    """Fix py-cord 2.8's PacketDecryptor.decrypt_rtp so RTP extensions are stripped BEFORE DAVE decrypt."""
     import davey
+    from discord.voice.receive.reader import OPUS_SILENCE
 
     reader = getattr(vc, "_reader", None)
     if reader is None:
         return
-    router = reader.packet_router
-    orig_feed_rtp = router.feed_rtp
+    decryptor = reader.decryptor
     stats = getattr(sink, "stats", None)
     dave_logged = False
 
-    def feed_rtp_with_dave(packet) -> None:
+    def fixed_decrypt_rtp(packet) -> bytes:
         nonlocal dave_logged
         if stats is not None:
             stats["rtp_in"] += 1
-        conn = getattr(vc, "_connection", None)
-        dave_session = getattr(conn, "dave_session", None) if conn is not None else None
-        if (
-            dave_session is not None
-            and dave_session.ready
-            and getattr(packet, "decrypted_data", None)
-            and not packet.is_silence()
-        ):
-            ssrc_map = getattr(conn, "ssrc_user_map", {}) or {}
-            user_id = ssrc_map.get(packet.ssrc)
-            if user_id is None:
-                user_id = getattr(vc, "_ssrc_to_id", {}).get(packet.ssrc)
-            if user_id is not None:
+
+        state = vc._connection
+        dave = getattr(state, "dave_session", None)
+        raw_payload = decryptor._decryptor_rtp(packet)
+
+        # Strip unencrypted RTP header extension BEFORE DAVE decryption
+        if packet.extended:
+            offset = packet.update_extended_header(raw_payload)
+            payload = raw_payload[offset:]
+        else:
+            payload = raw_payload
+
+        if dave is not None and dave.ready and payload and payload != OPUS_SILENCE:
+            ssrc_map = getattr(state, "ssrc_user_map", {}) or {}
+            uid = ssrc_map.get(packet.ssrc)
+            if uid is None:
+                uid = getattr(vc, "_ssrc_to_id", {}).get(packet.ssrc)
+            if uid is not None:
                 try:
-                    packet.decrypted_data = dave_session.decrypt(
-                        int(user_id), davey.MediaType.audio, packet.decrypted_data
-                    )
+                    payload = dave.decrypt(int(uid), davey.MediaType.audio, payload)
                     if stats is not None:
                         stats["dave_ok"] += 1
                     if not dave_logged:
                         dave_logged = True
-                        log.info("DAVE E2EE voice decryption active (user_id=%d)", int(user_id))
+                        log.info("DAVE E2EE voice decryption active (user_id=%d)", int(uid))
                 except Exception as exc:
                     if stats is not None:
                         stats["dave_err"] += 1
-                    if not dave_session.can_passthrough(int(user_id)):
-                        log.debug("Skipping undecryptable DAVE frame for user_id=%s: %s", user_id, exc)
-                        return
-        orig_feed_rtp(packet)
+                    if not dave.can_passthrough(int(uid)):
+                        log.debug("Undecryptable DAVE packet for user_id=%s: %s", uid, exc)
+                        return OPUS_SILENCE
 
-    router.feed_rtp = feed_rtp_with_dave
+        return payload
+
+    decryptor.decrypt_rtp = fixed_decrypt_rtp
