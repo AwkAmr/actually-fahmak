@@ -1,1 +1,0 @@
-"""Discord meeting transcription bot."""
