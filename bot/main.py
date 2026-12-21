@@ -1,7 +1,5 @@
 """Discord bot entry point: /record, /stop, and /status slash commands."""
 
-from __future__ import annotations
-
 import asyncio
 import logging
 import os
@@ -153,18 +151,21 @@ async def _live_worker(session: RecordingSession, guild: discord.Guild) -> None:
 )
 @discord.option(
     "model",
+    str,
     description="Whisper backbone (large = best accuracy, turbo = 3x faster)",
     choices=["large", "turbo"],
     default=DEFAULT_WHISPER_VARIANT,
 )
 @discord.option(
     "mode",
+    str,
     description="ASR fusion mode",
     choices=["fused", "whisper", "artst"],
     default=DEFAULT_MODELS,
 )
 @discord.option(
     "live",
+    bool,
     description="Post each speaker turn live in this text channel as they finish speaking",
     default=False,
 )
