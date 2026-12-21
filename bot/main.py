@@ -226,6 +226,7 @@ async def record_cmd(
             silence_gap_sec=SILENCE_GAP_SECONDS,
             max_turn_sec=MAX_TURN_SECONDS,
             min_turn_sec=MIN_TURN_SECONDS,
+            client=vc,
         )
         session = RecordingSession(
             guild_id=ctx.guild.id,

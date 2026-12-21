@@ -159,13 +159,18 @@ def create_turn_sink(
     silence_gap_sec: float = 1.2,
     max_turn_sec: float = 25.0,
     min_turn_sec: float = 0.5,
+    client=None,
 ):
     """Create a py-cord 2.8 Sink backed by TurnBuffer (lazy-imports discord so core logic is testable)."""
     import discord
 
     class TurnSink(discord.sinks.Sink):
+        __sink_listeners__: tuple = ()
+
         def __init__(self) -> None:
             super().__init__()
+            self.vc = client
+            self.root = self
             self.started_at = time.monotonic()
             self._seen_users: set[int] = set()
             self.buffer = TurnBuffer(
@@ -173,6 +178,12 @@ def create_turn_sink(
                 max_turn_sec=max_turn_sec,
                 min_turn_sec=min_turn_sec,
             )
+
+        def is_opus(self) -> bool:
+            return False
+
+        def walk_children(self, *, with_self: bool = False):
+            return [self] if with_self else []
 
         def write(self, data, user) -> None:
             # py-cord 2.8 passes VoiceData (with .pcm) and Member/User/Object (with .id).
