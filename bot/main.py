@@ -100,7 +100,7 @@ async def _transcribe_turn(
     session.turn_counter += 1
     idx = session.turn_counter
 
-    wav_bytes = await asyncio.to_thread(turn.to_wav_16k_mono)
+    wav_bytes = await asyncio.to_thread(turn.to_wav)
     try:
         res = await asr_client.transcribe_wav(
             wav_bytes=wav_bytes,

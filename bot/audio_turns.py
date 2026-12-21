@@ -33,8 +33,23 @@ class Turn:
     def duration_sec(self) -> float:
         return len(self.pcm) / DISCORD_BYTES_PER_SEC
 
+    def to_wav(self) -> bytes:
+        return pcm48k_stereo_to_wav(self.pcm)
+
     def to_wav_16k_mono(self) -> bytes:
         return pcm48k_stereo_to_wav16k_mono(self.pcm)
+
+
+def pcm48k_stereo_to_wav(pcm: bytes) -> bytes:
+    """Wrap raw Discord 48 kHz stereo 16-bit PCM in a standard WAV header for ffmpeg resampling."""
+    usable = len(pcm) - (len(pcm) % (DISCORD_CHANNELS * DISCORD_SAMPLE_WIDTH))
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(DISCORD_CHANNELS)
+        wf.setsampwidth(DISCORD_SAMPLE_WIDTH)
+        wf.setframerate(DISCORD_SAMPLE_RATE)
+        wf.writeframes(pcm[:usable])
+    return buf.getvalue()
 
 
 def pcm48k_stereo_to_wav16k_mono(pcm: bytes) -> bytes:
@@ -311,16 +326,26 @@ def attach_dave_decryption(vc, sink=None) -> None:
 
     decryptor.decrypt_rtp = fixed_decrypt_rtp
 
-    # Guard PacketDecoder._decode_packet so a single bad Opus frame never kills PacketRouter.
-    if not getattr(PacketDecoder._decode_packet, "_csasr_guarded", False):
-        orig_decode = PacketDecoder._decode_packet
+    # Replace PacketDecoder._decode_packet so:
+    # 1. py-cord 2.8's buggy post-decode `dave.decrypt(..., pcm)` block NEVER corrupts decoded PCM.
+    # 2. A single bad Opus frame returns empty bytes instead of crashing PacketRouter.
+    if not getattr(PacketDecoder._decode_packet, "_csasr_fixed", False):
 
-        def safe_decode_packet(self, packet):
+        def fixed_decode_packet(self, packet):
+            assert self._decoder is not None
             try:
-                return orig_decode(self, packet)
+                if packet:
+                    pcm = self._decoder.decode(packet.decrypted_data, fec=False)
+                else:
+                    next_packet = self._buffer.peek_next()
+                    if next_packet is not None:
+                        pcm = self._decoder.decode(next_packet.decrypted_data, fec=True)
+                    else:
+                        pcm = self._decoder.decode(None, fec=False)
+                return packet, pcm
             except OpusError as exc:
                 log.debug("Ignoring corrupted Opus frame (ssrc=%s): %s", self.ssrc, exc)
                 return packet, b""
 
-        safe_decode_packet._csasr_guarded = True  # type: ignore[attr-defined]
-        PacketDecoder._decode_packet = safe_decode_packet  # type: ignore[method-assign]
+        fixed_decode_packet._csasr_fixed = True  # type: ignore[attr-defined]
+        PacketDecoder._decode_packet = fixed_decode_packet  # type: ignore[method-assign]
