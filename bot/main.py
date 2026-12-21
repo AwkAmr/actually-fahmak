@@ -31,6 +31,7 @@ SILENCE_GAP_SECONDS = float(os.getenv("SILENCE_GAP_SECONDS", "1.2"))
 MAX_TURN_SECONDS = float(os.getenv("MAX_TURN_SECONDS", "25.0"))
 MIN_TURN_SECONDS = float(os.getenv("MIN_TURN_SECONDS", "0.5"))
 TRANSCRIPTS_DIR = Path(os.getenv("TRANSCRIPTS_DIR", "transcripts"))
+SAVE_DEBUG_AUDIO = os.getenv("SAVE_DEBUG_AUDIO", "true").lower() in ("1", "true", "yes")
 
 
 @dataclass
@@ -101,6 +102,17 @@ async def _transcribe_turn(
     idx = session.turn_counter
 
     wav_bytes = await asyncio.to_thread(turn.to_wav)
+    if SAVE_DEBUG_AUDIO:
+        TRANSCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
+        debug_wav = TRANSCRIPTS_DIR / f"debug_turn_{idx:04d}.wav"
+        debug_wav.write_bytes(wav_bytes)
+        log.info(
+            "Saved %s (%.2fs, %d bytes, speaker=%s)",
+            debug_wav,
+            turn.duration_sec,
+            len(wav_bytes),
+            speaker,
+        )
     try:
         res = await asr_client.transcribe_wav(
             wav_bytes=wav_bytes,
