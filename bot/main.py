@@ -207,39 +207,57 @@ async def record_cmd(
 
     voice_channel = voice_state.channel
     try:
-        vc = await voice_channel.connect()
+        existing_vc = ctx.guild.voice_client
+        if existing_vc is not None:
+            if existing_vc.is_connected() and existing_vc.channel == voice_channel:
+                vc = existing_vc
+            else:
+                await existing_vc.disconnect(force=True)
+                vc = await voice_channel.connect(timeout=15.0, reconnect=False)
+        else:
+            vc = await voice_channel.connect(timeout=15.0, reconnect=False)
     except Exception as exc:
+        log.exception("Failed to connect to voice channel %s", voice_channel.name)
         await ctx.followup.send(f"Failed to join **{voice_channel.name}**: `{exc}`")
         return
 
-    sink = create_turn_sink(
-        silence_gap_sec=SILENCE_GAP_SECONDS,
-        max_turn_sec=MAX_TURN_SECONDS,
-        min_turn_sec=MIN_TURN_SECONDS,
-    )
-    session = RecordingSession(
-        guild_id=ctx.guild.id,
-        voice_client=vc,
-        text_channel=ctx.channel,
-        voice_channel_name=voice_channel.name,
-        sink=sink,
-        started_at=datetime.now(),
-        started_mono=time.monotonic(),
-        models=mode,
-        whisper_variant=model,
-        live=live,
-        done_event=asyncio.Event(),
-    )
-    def _on_done(exc: Exception | None) -> None:
-        if exc is not None:
-            log.error("Voice recording stopped with error: %s", exc)
-        session.done_event.set()
+    try:
+        sink = create_turn_sink(
+            silence_gap_sec=SILENCE_GAP_SECONDS,
+            max_turn_sec=MAX_TURN_SECONDS,
+            min_turn_sec=MIN_TURN_SECONDS,
+        )
+        session = RecordingSession(
+            guild_id=ctx.guild.id,
+            voice_client=vc,
+            text_channel=ctx.channel,
+            voice_channel_name=voice_channel.name,
+            sink=sink,
+            started_at=datetime.now(),
+            started_mono=time.monotonic(),
+            models=mode,
+            whisper_variant=model,
+            live=live,
+            done_event=asyncio.Event(),
+        )
 
-    sessions[ctx.guild.id] = session
-    vc.start_recording(sink, _on_done)
-    attach_dave_decryption(vc)
-    if live:
-        session.live_task = asyncio.create_task(_live_worker(session, ctx.guild))
+        def _on_done(exc: Exception | None) -> None:
+            if exc is not None:
+                log.error("Voice recording stopped with error: %s", exc)
+            bot.loop.call_soon_threadsafe(session.done_event.set)
+
+        sessions[ctx.guild.id] = session
+        vc.start_recording(sink, _on_done)
+        attach_dave_decryption(vc)
+        if live:
+            session.live_task = asyncio.create_task(_live_worker(session, ctx.guild))
+    except Exception as exc:
+        sessions.pop(ctx.guild.id, None)
+        log.exception("Failed to start recording")
+        if vc.is_connected():
+            await vc.disconnect(force=True)
+        await ctx.followup.send(f"Failed to start recording: `{exc}`")
+        return
 
     mode_note = "live captions **ON**" if live else "transcribing on `/stop`"
     await ctx.followup.send(
@@ -266,13 +284,14 @@ async def stop_cmd(ctx: discord.ApplicationContext) -> None:
     duration_sec = time.monotonic() - session.started_mono
 
     try:
-        session.voice_client.stop_recording()
-        await asyncio.wait_for(session.done_event.wait(), timeout=10.0)
+        if session.voice_client.is_recording():
+            session.voice_client.stop_recording()
+        await asyncio.wait_for(session.done_event.wait(), timeout=3.0)
     except Exception as exc:
         log.warning("Error waiting for recording stop callback: %s", exc)
     finally:
         if session.voice_client.is_connected():
-            await session.voice_client.disconnect()
+            await session.voice_client.disconnect(force=True)
 
     if session.live_task is not None:
         session.stop_live.set()
