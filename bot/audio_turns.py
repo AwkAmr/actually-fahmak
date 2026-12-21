@@ -173,6 +173,12 @@ def create_turn_sink(
             self.root = self
             self.started_at = time.monotonic()
             self._seen_users: set[int] = set()
+            self.stats: dict[str, int] = {
+                "rtp_in": 0,
+                "dave_ok": 0,
+                "dave_err": 0,
+                "pcm_packets": 0,
+            }
             self.buffer = TurnBuffer(
                 silence_gap_sec=silence_gap_sec,
                 max_turn_sec=max_turn_sec,
@@ -194,6 +200,7 @@ def create_turn_sink(
             if uid is None:
                 return
             uid_int = int(uid)
+            self.stats["pcm_packets"] += 1
             if uid_int not in self._seen_users:
                 self._seen_users.add(uid_int)
                 log.info("Receiving decoded audio from user_id=%d", uid_int)
@@ -209,7 +216,17 @@ def create_turn_sink(
     return TurnSink()
 
 
-def attach_dave_decryption(vc) -> None:
+def prime_voice_receive(vc) -> None:
+    """Send 5 Opus silence frames so Discord opens incoming UDP voice routing to the bot."""
+    try:
+        for _ in range(5):
+            vc.send_audio_packet(b"\xf8\xff\xfe", encode=False)
+        log.info("Sent initial Opus silence frames to prime Discord voice receive")
+    except Exception as exc:
+        log.warning("Could not send initial silence frames: %s", exc)
+
+
+def attach_dave_decryption(vc, sink=None) -> None:
     """Patch py-cord 2.8's PacketRouter.feed_rtp to decrypt Discord DAVE E2EE audio frames."""
     import davey
 
@@ -218,10 +235,13 @@ def attach_dave_decryption(vc) -> None:
         return
     router = reader.packet_router
     orig_feed_rtp = router.feed_rtp
+    stats = getattr(sink, "stats", None)
     dave_logged = False
 
     def feed_rtp_with_dave(packet) -> None:
         nonlocal dave_logged
+        if stats is not None:
+            stats["rtp_in"] += 1
         conn = getattr(vc, "_connection", None)
         dave_session = getattr(conn, "dave_session", None) if conn is not None else None
         if (
@@ -233,17 +253,20 @@ def attach_dave_decryption(vc) -> None:
             ssrc_map = getattr(conn, "ssrc_user_map", {}) or {}
             user_id = ssrc_map.get(packet.ssrc)
             if user_id is None:
-                # Fallback to vc._ssrc_to_id if present
                 user_id = getattr(vc, "_ssrc_to_id", {}).get(packet.ssrc)
             if user_id is not None:
                 try:
                     packet.decrypted_data = dave_session.decrypt(
                         int(user_id), davey.MediaType.audio, packet.decrypted_data
                     )
+                    if stats is not None:
+                        stats["dave_ok"] += 1
                     if not dave_logged:
                         dave_logged = True
                         log.info("DAVE E2EE voice decryption active (user_id=%d)", int(user_id))
                 except Exception as exc:
+                    if stats is not None:
+                        stats["dave_err"] += 1
                     if not dave_session.can_passthrough(int(user_id)):
                         log.debug("Skipping undecryptable DAVE frame for user_id=%s: %s", user_id, exc)
                         return

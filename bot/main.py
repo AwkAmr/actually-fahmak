@@ -13,7 +13,7 @@ import discord
 from dotenv import load_dotenv
 
 from bot.asr_client import ASRClient, ASRError
-from bot.audio_turns import Turn, attach_dave_decryption, create_turn_sink
+from bot.audio_turns import Turn, attach_dave_decryption, create_turn_sink, prime_voice_receive
 from bot.transcript import TranscriptLine, build_discord_preview, format_markdown, format_timestamp
 
 load_dotenv()
@@ -249,7 +249,8 @@ async def record_cmd(
 
         sessions[ctx.guild.id] = session
         vc.start_recording(sink, _on_done)
-        attach_dave_decryption(vc)
+        attach_dave_decryption(vc, sink)
+        prime_voice_receive(vc)
         if live:
             session.live_task = asyncio.create_task(_live_worker(session, ctx.guild))
     except Exception as exc:
@@ -302,6 +303,13 @@ async def stop_cmd(ctx: discord.ApplicationContext) -> None:
             log.warning("Live worker did not finish cleanly: %s", exc)
 
     turns: list[Turn] = session.sink.buffer.finalize()
+    log.info(
+        "Stopped recording %s (%.1fs): stats=%s, turns=%d",
+        session.voice_channel_name,
+        duration_sec,
+        getattr(session.sink, "stats", {}),
+        len(turns),
+    )
     if not turns and not session.lines:
         await ctx.followup.send(
             f"Stopped recording **{session.voice_channel_name}** ({format_timestamp(duration_sec)}), "
