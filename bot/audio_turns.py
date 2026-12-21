@@ -227,13 +227,28 @@ def prime_voice_receive(vc) -> None:
 
 
 def attach_dave_decryption(vc, sink=None) -> None:
-    """Fix py-cord 2.8's PacketDecryptor.decrypt_rtp so RTP extensions are stripped BEFORE DAVE decrypt."""
+    """Replace py-cord 2.8's buggy AEAD + DAVE decrypt_rtp and guard Opus decode errors.
+
+    py-cord 2.8.1 has two bugs in PacketDecryptor:
+      1. _decrypt_rtp_aead_xchacha20_poly1305_rtpsize hardcodes `return result[8:]`
+         instead of slicing by the actual RTP header extension `offset`.
+      2. decrypt_rtp strips the extension AFTER dave.decrypt and returns None if
+         dave is not ready or SSRC is unmapped.
+    """
     import davey
+    from discord.opus import OpusError, PacketDecoder
     from discord.voice.receive.reader import OPUS_SILENCE
 
     reader = getattr(vc, "_reader", None)
     if reader is None:
         return
+
+    # Ensure py-cord's SocketReader is running (workaround for start_paused bug).
+    conn = getattr(vc, "_connection", None)
+    socket_reader = getattr(conn, "_socket_reader", None) if conn is not None else None
+    if socket_reader is not None and socket_reader.is_paused():
+        socket_reader.resume(force=True)
+
     decryptor = reader.decryptor
     stats = getattr(sink, "stats", None)
     dave_logged = False
@@ -245,35 +260,67 @@ def attach_dave_decryption(vc, sink=None) -> None:
 
         state = vc._connection
         dave = getattr(state, "dave_session", None)
-        raw_payload = decryptor._decryptor_rtp(packet)
 
-        # Strip unencrypted RTP header extension BEFORE DAVE decryption
-        if packet.extended:
-            offset = packet.update_extended_header(raw_payload)
-            payload = raw_payload[offset:]
+        if decryptor.mode == "aead_xchacha20_poly1305_rtpsize":
+            packet.adjust_rtpsize()
+            nonce = packet.nonce + b"\x00" * 20
+            result = decryptor.box.decrypt(
+                packet.decrypted_data or packet.data,
+                bytes(packet.header),
+                nonce,
+            )
+            if packet.extended:
+                offset = packet.update_extended_header(result)
+                payload = result[offset:]
+            else:
+                payload = result
         else:
-            payload = raw_payload
+            raw_payload = decryptor._decryptor_rtp(packet)
+            if packet.extended:
+                offset = packet.update_extended_header(raw_payload)
+                payload = raw_payload[offset:]
+            else:
+                payload = raw_payload
 
-        if dave is not None and dave.ready and payload and payload != OPUS_SILENCE:
+        if not payload or payload == OPUS_SILENCE:
+            return OPUS_SILENCE
+
+        if dave is not None and dave.ready:
             ssrc_map = getattr(state, "ssrc_user_map", {}) or {}
             uid = ssrc_map.get(packet.ssrc)
             if uid is None:
                 uid = getattr(vc, "_ssrc_to_id", {}).get(packet.ssrc)
-            if uid is not None:
-                try:
-                    payload = dave.decrypt(int(uid), davey.MediaType.audio, payload)
-                    if stats is not None:
-                        stats["dave_ok"] += 1
-                    if not dave_logged:
-                        dave_logged = True
-                        log.info("DAVE E2EE voice decryption active (user_id=%d)", int(uid))
-                except Exception as exc:
-                    if stats is not None:
-                        stats["dave_err"] += 1
-                    if not dave.can_passthrough(int(uid)):
-                        log.debug("Undecryptable DAVE packet for user_id=%s: %s", uid, exc)
-                        return OPUS_SILENCE
+            if uid is None:
+                # Wait until Discord sends the Speaking/SSRC mapping instead of passing encrypted bytes to Opus.
+                return OPUS_SILENCE
+            try:
+                payload = dave.decrypt(int(uid), davey.MediaType.audio, payload)
+                if stats is not None:
+                    stats["dave_ok"] += 1
+                if not dave_logged:
+                    dave_logged = True
+                    log.info("DAVE E2EE voice decryption active (user_id=%d)", int(uid))
+            except Exception as exc:
+                if stats is not None:
+                    stats["dave_err"] += 1
+                if not dave.can_passthrough(int(uid)):
+                    log.debug("Undecryptable DAVE packet for user_id=%s: %s", uid, exc)
+                    return OPUS_SILENCE
 
         return payload
 
     decryptor.decrypt_rtp = fixed_decrypt_rtp
+
+    # Guard PacketDecoder._decode_packet so a single bad Opus frame never kills PacketRouter.
+    if not getattr(PacketDecoder._decode_packet, "_csasr_guarded", False):
+        orig_decode = PacketDecoder._decode_packet
+
+        def safe_decode_packet(self, packet):
+            try:
+                return orig_decode(self, packet)
+            except OpusError as exc:
+                log.debug("Ignoring corrupted Opus frame (ssrc=%s): %s", self.ssrc, exc)
+                return packet, b""
+
+        safe_decode_packet._csasr_guarded = True  # type: ignore[attr-defined]
+        PacketDecoder._decode_packet = safe_decode_packet  # type: ignore[method-assign]
