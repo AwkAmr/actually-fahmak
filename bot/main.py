@@ -13,7 +13,7 @@ import discord
 from dotenv import load_dotenv
 
 from bot.asr_client import ASRClient, ASRError
-from bot.audio_turns import Turn, create_turn_sink
+from bot.audio_turns import Turn, attach_dave_decryption, create_turn_sink
 from bot.transcript import TranscriptLine, build_discord_preview, format_markdown, format_timestamp
 
 load_dotenv()
@@ -230,8 +230,14 @@ async def record_cmd(
         live=live,
         done_event=asyncio.Event(),
     )
+    def _on_done(exc: Exception | None) -> None:
+        if exc is not None:
+            log.error("Voice recording stopped with error: %s", exc)
+        session.done_event.set()
+
     sessions[ctx.guild.id] = session
-    vc.start_recording(sink, _on_recording_finished, session)
+    vc.start_recording(sink, _on_done)
+    attach_dave_decryption(vc)
     if live:
         session.live_task = asyncio.create_task(_live_worker(session, ctx.guild))
 

@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import array
 import io
+import logging
 import time
 import wave
 from dataclasses import dataclass, field
+
+log = logging.getLogger("egyptian-english-cs-discord-asr-bot.audio")
 
 # Discord voice receive delivers 48 kHz, 16-bit signed little-endian stereo PCM
 DISCORD_SAMPLE_RATE = 48_000
@@ -157,28 +160,82 @@ def create_turn_sink(
     max_turn_sec: float = 25.0,
     min_turn_sec: float = 0.5,
 ):
-    """Create a py-cord Sink backed by TurnBuffer (lazy-imports discord so core logic is testable)."""
+    """Create a py-cord 2.8 Sink backed by TurnBuffer (lazy-imports discord so core logic is testable)."""
     import discord
 
     class TurnSink(discord.sinks.Sink):
         def __init__(self) -> None:
             super().__init__()
             self.started_at = time.monotonic()
+            self._seen_users: set[int] = set()
             self.buffer = TurnBuffer(
                 silence_gap_sec=silence_gap_sec,
                 max_turn_sec=max_turn_sec,
                 min_turn_sec=min_turn_sec,
             )
 
-        def write(self, data: bytes, user: int) -> None:
+        def write(self, data, user) -> None:
+            # py-cord 2.8 passes VoiceData (with .pcm) and Member/User/Object (with .id).
+            pcm = getattr(data, "pcm", data)
+            if not pcm or not isinstance(pcm, (bytes, bytearray)):
+                return
+            uid = getattr(user, "id", user)
+            if uid is None:
+                return
+            uid_int = int(uid)
+            if uid_int not in self._seen_users:
+                self._seen_users.add(uid_int)
+                log.info("Receiving decoded audio from user_id=%d", uid_int)
             now = time.monotonic() - self.started_at
-            self.buffer.add_packet(int(user), data, now)
+            self.buffer.add_packet(uid_int, bytes(pcm), now)
 
         def format_audio(self, audio) -> None:
-            # Audio is already collected in self.buffer; nothing to post-process per file.
             return
 
         def cleanup(self) -> None:
             self.finished = True
 
     return TurnSink()
+
+
+def attach_dave_decryption(vc) -> None:
+    """Patch py-cord 2.8's PacketRouter.feed_rtp to decrypt Discord DAVE E2EE audio frames."""
+    import davey
+
+    reader = getattr(vc, "_reader", None)
+    if reader is None:
+        return
+    router = reader.packet_router
+    orig_feed_rtp = router.feed_rtp
+    dave_logged = False
+
+    def feed_rtp_with_dave(packet) -> None:
+        nonlocal dave_logged
+        conn = getattr(vc, "_connection", None)
+        dave_session = getattr(conn, "dave_session", None) if conn is not None else None
+        if (
+            dave_session is not None
+            and dave_session.ready
+            and getattr(packet, "decrypted_data", None)
+            and not packet.is_silence()
+        ):
+            ssrc_map = getattr(conn, "ssrc_user_map", {}) or {}
+            user_id = ssrc_map.get(packet.ssrc)
+            if user_id is None:
+                # Fallback to vc._ssrc_to_id if present
+                user_id = getattr(vc, "_ssrc_to_id", {}).get(packet.ssrc)
+            if user_id is not None:
+                try:
+                    packet.decrypted_data = dave_session.decrypt(
+                        int(user_id), davey.MediaType.audio, packet.decrypted_data
+                    )
+                    if not dave_logged:
+                        dave_logged = True
+                        log.info("DAVE E2EE voice decryption active (user_id=%d)", int(user_id))
+                except Exception as exc:
+                    if not dave_session.can_passthrough(int(user_id)):
+                        log.debug("Skipping undecryptable DAVE frame for user_id=%s: %s", user_id, exc)
+                        return
+        orig_feed_rtp(packet)
+
+    router.feed_rtp = feed_rtp_with_dave
