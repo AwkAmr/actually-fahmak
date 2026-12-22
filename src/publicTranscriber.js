@@ -13,6 +13,15 @@ import { wavToFloat3216k } from "./audio.js";
 export const PUBLIC_MODEL_ID = "onnx-community/whisper-large-v3-turbo";
 export const PUBLIC_MODEL_LABEL = "whisper-large-v3-turbo (public)";
 
+/**
+ * Cap ONNX Runtime CPU threads to at most half the logical cores (max 4)
+ * so transcription never starves Discord, games, or CAD tools.
+ */
+export function computePoliteThreadCount(cpuCount = os.cpus().length) {
+  const count = Math.max(1, Number(cpuCount) || 1);
+  return Math.max(1, Math.min(4, Math.floor(count / 2)));
+}
+
 export function defaultPublicCacheDir() {
   if (process.platform === "win32") {
     const appData = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
@@ -95,16 +104,25 @@ export class PublicTranscriber extends EventEmitter {
       env.allowLocalModels = true;
       env.allowRemoteModels = allowDownload;
 
+      const threads = computePoliteThreadCount();
+      if (env.backends?.onnx?.wasm) {
+        env.backends.onnx.wasm.numThreads = threads;
+      }
+
       this._log(
         "info",
         allowDownload
-          ? `Downloading public model ${this.modelId} into ${this.cacheDir}...`
-          : `Loading cached public model ${this.modelId}...`
+          ? `Downloading public model ${this.modelId} into ${this.cacheDir} (CPU threads=${threads})...`
+          : `Loading cached public model ${this.modelId} (CPU threads=${threads})...`
       );
 
       this.pipeline = await pipeline("automatic-speech-recognition", this.modelId, {
         dtype: "q8",
         device: "cpu",
+        session_options: {
+          intraOpNumThreads: threads,
+          interOpNumThreads: 1,
+        },
         progress_callback: (info) => {
           if (typeof info?.progress === "number") {
             this.progress = Math.round(info.progress);
