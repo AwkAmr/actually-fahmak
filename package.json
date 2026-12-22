@@ -1,14 +1,15 @@
 {
   "name": "actually-fahmak",
   "version": "0.3.0",
+  "author": "AwkAmr",
   "description": "Desktop app and Discord bot for Egyptian Arabic-English code-switched meeting transcription with per-speaker DAVE E2EE voice capture.",
   "type": "module",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
     "bot": "node src/index.js",
-    "dist:win": "electron-builder --win",
-    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:linux": "electron-builder --linux --publish never",
     "test": "node --test tests/*.test.js",
     "check-voice": "node -e \"import('@discordjs/voice').then(v => console.log(v.generateDependencyReport()))\""
   },
