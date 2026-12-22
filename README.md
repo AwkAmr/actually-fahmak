@@ -11,7 +11,7 @@
   <a href="https://github.com/AwkAmr/actually-fahmak/releases/latest"><strong>Download latest installer &raquo;</strong></a>
   <br />
   <br />
-  <a href="#demo">Demo</a>
+  <a href="#about">Demo</a>
   &nbsp;/&nbsp;
   <a href="#features">Features</a>
   &nbsp;/&nbsp;
@@ -37,7 +37,6 @@
   <summary>Table of contents</summary>
   <ol>
     <li><a href="#about">About</a></li>
-    <li><a href="#demo">Demo</a></li>
     <li><a href="#features">Features</a></li>
     <li><a href="#accuracy-public-vs-private-model">Accuracy (public vs. private model)</a></li>
     <li><a href="#built-with">Built with</a></li>
@@ -54,9 +53,9 @@
 
 ## About
 
-<p align="center">
-  <img src="docs/assets/app-studio.png" alt="Actually Fahmak desktop console showing Discord bot status, transcriber health check, active voice recordings, and permissions guide." width="760" />
-</p>
+https://github.com/user-attachments/assets/5f824f1b-96ef-4c42-91d5-bb6c7be10757
+
+<sub>Background music: "Saturday Morning" by Purrple Cat (CC BY 4.0).</sub>
 
 Most meeting transcribers record one mixed audio track and try to guess who spoke when, which breaks down whenever people talk over each other or switch between Egyptian Arabic and English mid-sentence.
 
@@ -70,14 +69,6 @@ Discord Voice Channel (per-speaker DAVE E2EE Opus streams)
 ```
 
 Even if three people talk at the exact same time, the bot captures three separate audio clips with 100% exact speaker attribution and zero cross-talk.
-
----
-
-## Demo
-
-https://github.com/user-attachments/assets/5f824f1b-96ef-4c42-91d5-bb6c7be10757
-
-<sub>26-second overview of Discord voice capture, the desktop console, and Arabic RTL transcripts. Background music: "Saturday Morning" by Purrple Cat (CC BY 4.0).</sub>
 
 ---
 
@@ -151,6 +142,10 @@ Everything needed for Discord voice capture and the optional built-in public mod
 2. Open **Transcriber**, choose your backend (Remote URL, Local server folder, or Built-in public model), and verify the health indicator turns green.
 3. Click **Connect bot** in the top bar.
 4. *(Optional)* To let non-admin roles or specific teammates run commands, open Discord -> **Server Settings -> Integrations -> Actually Fahmak** and add the roles, users, or channels you trust.
+
+<p align="center">
+  <img src="docs/assets/app-studio.png" alt="Actually Fahmak desktop console showing Discord bot status, transcriber health check, active voice recordings, and permissions guide." width="760" />
+</p>
 
 ---
 
