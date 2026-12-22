@@ -1,6 +1,6 @@
-# Egyptian Arabic–English Code-Switching Discord ASR Bot
+# Actually Fahmak
 
-Locally hosted Discord bot (`discord.js` + `@discordjs/voice` + `@snazzah/davey` for native Discord DAVE E2EE voice receive) that joins a voice channel, records **each speaker's audio stream separately**, splits speech into natural turns on silence, and transcribes every turn using your local **Egyptian Arabic–English code-switching ASR server** (`arabic-code-switching-asr`).
+Locally hosted Discord bot for Egyptian Arabic–English code-switched meetings (`discord.js` + `@discordjs/voice` + `@snazzah/davey` for native Discord DAVE E2EE voice receive). It joins a voice channel, records **each speaker's audio stream separately**, splits speech into natural turns on silence, and transcribes every turn using your local **Egyptian Arabic–English code-switching ASR server** (`arabic-code-switching-asr`).
 
 ## Architecture
 
@@ -14,7 +14,7 @@ Discord Voice Channel (DAVE E2EE per-user Opus via @discordjs/voice + @snazzah/d
 ## 1. Install & Configure
 
 ```bash
-cd "../egyptian-english-cs-discord-asr-bot"
+cd "../actually-fahmak"
 npm install
 cp .env.example .env
 # Edit .env and paste your DISCORD_BOT_TOKEN
@@ -29,10 +29,10 @@ cd "../arabic-code-switching-asr"
 .venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-**Terminal 2 — Start the Discord bot** (inside `egyptian-english-cs-discord-asr-bot`):
+**Terminal 2 — Start the Discord bot** (inside `actually-fahmak`):
 
 ```bash
-cd "../egyptian-english-cs-discord-asr-bot"
+cd "../actually-fahmak"
 npm start
 ```
 

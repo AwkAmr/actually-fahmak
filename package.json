@@ -1,5 +1,5 @@
 {
-  "name": "egyptian-english-cs-discord-asr-bot",
+  "name": "actually-fahmak",
   "version": "0.2.0",
   "description": "Locally hosted Discord bot that records per-speaker voice turns (with native DAVE E2EE support) and transcribes Egyptian Arabic-English code-switched meetings via a local ASR server.",
   "type": "module",
