@@ -32,7 +32,7 @@ export function formatMarkdown({
 }) {
   const speakers = [...new Set(lines.map((l) => l.speaker))].sort();
   const header = [
-    `# Meeting Transcript — #${channelName}`,
+    `# Actually Fahmak — #${channelName}`,
     "",
     `- **Date:** ${formatDateLocal(startedAt)}`,
     `- **Duration:** ${formatTimestamp(durationSec)}`,
