@@ -58,6 +58,7 @@ function populateConfigForm(cfg) {
   $("input-silence-gap").value = cfg.silenceGapSeconds ?? 1.2;
   $("input-transcripts-dir").value = cfg.transcriptsDir || "";
   $("input-save-debug").checked = Boolean(cfg.saveDebugAudio);
+  $("input-minimize-on-close").checked = Boolean(cfg.minimizeOnClose);
 }
 
 function renderBotStatus(status) {
@@ -378,6 +379,15 @@ async function saveDiscordSettings() {
   showToast("Bot settings saved");
 }
 
+async function saveAppSettings() {
+  const res = await window.fahmak.saveConfig({
+    minimizeOnClose: $("input-minimize-on-close").checked,
+  });
+  state.config = res.config;
+  populateConfigForm(res.config);
+  showToast("Settings saved");
+}
+
 async function bootstrap() {
   // Navigation
   document.querySelectorAll(".nav-item").forEach((btn) => {
@@ -477,11 +487,16 @@ async function bootstrap() {
     await navigator.clipboard.writeText(state.selectedTranscriptText);
     showToast("Markdown copied to clipboard");
   });
-  $("btn-open-transcript-file").addEventListener("click", () => {
-    if (state.selectedTranscriptPath) {
-      window.fahmak.openFile(state.selectedTranscriptPath);
+  $("btn-open-transcript-file").addEventListener("click", async () => {
+    if (!state.selectedTranscriptPath) return;
+    const res = await window.fahmak.openFile(state.selectedTranscriptPath);
+    if (res && !res.ok) {
+      showToast("No default Markdown viewer found; revealed file in folder");
     }
   });
+
+  $("btn-save-settings").addEventListener("click", saveAppSettings);
+  $("btn-quit-app").addEventListener("click", () => window.fahmak.quitApp());
 
   $("btn-clear-logs").addEventListener("click", () => {
     $("log-well").innerHTML = "";

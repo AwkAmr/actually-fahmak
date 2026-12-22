@@ -43,6 +43,9 @@
             <button type="button" class="nav-item" data-view="logs">
               Live logs
             </button>
+            <button type="button" class="nav-item" data-view="settings">
+              Settings
+            </button>
           </nav>
         </div>
 
@@ -353,6 +356,28 @@
               </div>
 
               <div class="log-well" id="log-well" role="log" aria-live="off"></div>
+            </section>
+
+            <!-- VIEW 6: APP SETTINGS -->
+            <section class="view" id="view-settings">
+              <div class="view-header">
+                <h2>Settings</h2>
+              </div>
+
+              <div class="paper-panel">
+                <div class="block-head">
+                  <h3>Window behavior</h3>
+                </div>
+                <label class="checkbox-field">
+                  <input type="checkbox" id="input-minimize-on-close" />
+                  <span>Minimize to taskbar instead of quitting when closing the window</span>
+                </label>
+
+                <div class="block-actions right-align">
+                  <button type="button" class="btn-danger" id="btn-quit-app">Quit app</button>
+                  <button type="button" class="btn-amber" id="btn-save-settings">Save settings</button>
+                </div>
+              </div>
             </section>
           </div>
         </main>

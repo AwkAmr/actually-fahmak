@@ -151,6 +151,14 @@ function createWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, "renderer", "index.html"));
+
+  mainWindow.on("close", (event) => {
+    if (!isQuitting && currentConfig?.minimizeOnClose) {
+      event.preventDefault();
+      mainWindow.minimize();
+    }
+  });
+
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
@@ -259,7 +267,16 @@ function registerIpc() {
   });
 
   ipcMain.handle("transcripts:openFile", async (_event, filePath) => {
-    await shell.openPath(filePath);
+    const errMsg = await shell.openPath(filePath);
+    if (errMsg) {
+      shell.showItemInFolder(filePath);
+      return { ok: false, error: errMsg, fallback: "folder" };
+    }
+    return { ok: true, error: null, fallback: null };
+  });
+
+  ipcMain.handle("app:quit", async () => {
+    app.quit();
     return true;
   });
 
