@@ -138,6 +138,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 620,
     title: BOT_DISPLAY_NAME,
+    icon: path.join(__dirname, "..", "build", "icon.png"),
     backgroundColor: "#0E141B",
     autoHideMenuBar: true,
     webPreferences: {
