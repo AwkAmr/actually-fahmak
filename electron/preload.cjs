@@ -24,6 +24,10 @@ contextBridge.exposeInMainWorld("fahmak", {
   startLocalAsr: () => ipcRenderer.invoke("asr:startLocal"),
   stopLocalAsr: () => ipcRenderer.invoke("asr:stopLocal"),
 
+  getPublicModelStatus: () => ipcRenderer.invoke("publicModel:status"),
+  installPublicModel: () => ipcRenderer.invoke("publicModel:install"),
+  uninstallPublicModel: () => ipcRenderer.invoke("publicModel:uninstall"),
+
   listTranscripts: () => ipcRenderer.invoke("transcripts:list"),
   readTranscript: (filePath) => ipcRenderer.invoke("transcripts:read", filePath),
   openTranscriptsFolder: () => ipcRenderer.invoke("transcripts:openFolder"),
@@ -35,6 +39,7 @@ contextBridge.exposeInMainWorld("fahmak", {
   onBotStatus: (cb) => subscribe("event:botStatus", cb),
   onAsrHealth: (cb) => subscribe("event:asrHealth", cb),
   onAsrProcess: (cb) => subscribe("event:asrProcess", cb),
+  onPublicModel: (cb) => subscribe("event:publicModel", cb),
   onLog: (cb) => subscribe("event:log", cb),
   onTranscript: (cb) => subscribe("event:transcript", cb),
 });

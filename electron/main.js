@@ -14,6 +14,7 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { ASRManager } from "../src/asrManager.js";
 import { ActuallyFahmakBot, BOT_DISPLAY_NAME } from "../src/bot.js";
 import { ConfigStore, getActiveAsrUrl, listTranscripts } from "../src/configStore.js";
+import { PublicTranscriber } from "../src/publicTranscriber.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MAX_LOGS = 300;
@@ -23,6 +24,7 @@ let configStore = null;
 let currentConfig = null;
 let bot = null;
 let asrManager = null;
+let publicTranscriber = null;
 const logBuffer = [];
 
 function pushLog(entry) {
@@ -49,9 +51,13 @@ async function initServices() {
   });
   currentConfig = await configStore.load();
 
+  publicTranscriber = new PublicTranscriber(path.join(app.getPath("userData"), "public-model"));
+  await publicTranscriber.init();
+
   bot = new ActuallyFahmakBot({
     token: currentConfig.discordBotToken,
     asrApiUrl: getActiveAsrUrl(currentConfig),
+    customTranscriber: currentConfig.asrMode === "builtin" ? publicTranscriber : null,
     defaultWhisperVariant: currentConfig.defaultWhisperVariant,
     defaultModels: currentConfig.defaultModels,
     silenceGapSeconds: currentConfig.silenceGapSeconds,
@@ -66,10 +72,63 @@ async function initServices() {
   bot.on("transcript", (info) => sendToRenderer("event:transcript", info));
 
   asrManager.on("log", pushLog);
-  asrManager.on("health", (health) => sendToRenderer("event:asrHealth", health));
+  asrManager.on("health", (health) => {
+    if (currentConfig.asrMode !== "builtin") {
+      sendToRenderer("event:asrHealth", health);
+    }
+  });
   asrManager.on("process", (proc) => sendToRenderer("event:asrProcess", proc));
 
-  asrManager.startHealthMonitor(() => getActiveAsrUrl(currentConfig), 15_000);
+  publicTranscriber.on("log", pushLog);
+  publicTranscriber.on("status", (status) => {
+    sendToRenderer("event:publicModel", status);
+    if (currentConfig.asrMode === "builtin") {
+      checkActiveHealth().catch(() => {});
+    }
+  });
+
+  asrManager.startHealthMonitor(() => {
+    if (currentConfig.asrMode === "builtin") {
+      checkActiveHealth().catch(() => {});
+      return "";
+    }
+    return getActiveAsrUrl(currentConfig);
+  }, 15_000);
+}
+
+async function checkActiveHealth(overrideUrl) {
+  if (!overrideUrl && currentConfig.asrMode === "builtin") {
+    const start = Date.now();
+    try {
+      const data = await publicTranscriber.health();
+      const health = {
+        ok: true,
+        url: "builtin://whisper-small",
+        latencyMs: Date.now() - start,
+        whisperVariants: data.whisper_variants,
+        mock: false,
+        builtin: true,
+        error: null,
+        checkedAt: new Date().toISOString(),
+      };
+      sendToRenderer("event:asrHealth", health);
+      return health;
+    } catch (err) {
+      const health = {
+        ok: false,
+        url: "builtin://whisper-small",
+        latencyMs: Date.now() - start,
+        whisperVariants: [],
+        mock: null,
+        builtin: true,
+        error: err.message || String(err),
+        checkedAt: new Date().toISOString(),
+      };
+      sendToRenderer("event:asrHealth", health);
+      return health;
+    }
+  }
+  return asrManager.checkHealth(overrideUrl || getActiveAsrUrl(currentConfig));
 }
 
 function createWindow() {
@@ -109,13 +168,14 @@ function registerIpc() {
     bot.updateConfig({
       token: currentConfig.discordBotToken,
       asrApiUrl: activeAsrUrl,
+      customTranscriber: currentConfig.asrMode === "builtin" ? publicTranscriber : null,
       defaultWhisperVariant: currentConfig.defaultWhisperVariant,
       defaultModels: currentConfig.defaultModels,
       silenceGapSeconds: currentConfig.silenceGapSeconds,
       transcriptsDir: currentConfig.transcriptsDir,
       saveDebugAudio: currentConfig.saveDebugAudio,
     });
-    asrManager.checkHealth(activeAsrUrl).catch(() => {});
+    checkActiveHealth().catch(() => {});
     return { config: currentConfig, activeAsrUrl };
   });
 
@@ -136,6 +196,7 @@ function registerIpc() {
     bot.updateConfig({
       token: currentConfig.discordBotToken,
       asrApiUrl: getActiveAsrUrl(currentConfig),
+      customTranscriber: currentConfig.asrMode === "builtin" ? publicTranscriber : null,
       defaultWhisperVariant: currentConfig.defaultWhisperVariant,
       defaultModels: currentConfig.defaultModels,
       silenceGapSeconds: currentConfig.silenceGapSeconds,
@@ -149,14 +210,21 @@ function registerIpc() {
 
   ipcMain.handle("asr:state", async () => ({
     process: asrManager.getProcessState(),
-    health: asrManager.getLastHealth(),
+    health: await checkActiveHealth(),
     activeUrl: getActiveAsrUrl(currentConfig),
+    publicModel: publicTranscriber.getStatus(),
   }));
 
   ipcMain.handle("asr:healthCheck", async (_event, customUrl) => {
-    const target = customUrl || getActiveAsrUrl(currentConfig);
-    return asrManager.checkHealth(target);
+    return checkActiveHealth(customUrl || undefined);
   });
+
+  ipcMain.handle("publicModel:status", async () => publicTranscriber.getStatus());
+  ipcMain.handle("publicModel:install", async () => {
+    await publicTranscriber.install();
+    return publicTranscriber.getStatus();
+  });
+  ipcMain.handle("publicModel:uninstall", async () => publicTranscriber.uninstall());
 
   ipcMain.handle("asr:startLocal", async () => {
     return asrManager.startLocal({

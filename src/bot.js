@@ -105,6 +105,7 @@ export class ActuallyFahmakBot extends EventEmitter {
     this.transcriptsDir = path.resolve(options.transcriptsDir || "transcripts");
     this.saveDebugAudio = Boolean(options.saveDebugAudio);
 
+    this.customTranscriber = options.customTranscriber || null;
     this.asrClient = new ASRClient(this.asrApiUrl);
     this.client = null;
     this.sessions = new Map();
@@ -122,8 +123,15 @@ export class ActuallyFahmakBot extends EventEmitter {
     return Math.floor(this.minTurnSec * DISCORD_BYTES_PER_SEC);
   }
 
+  get activeTranscriber() {
+    return this.customTranscriber || this.asrClient;
+  }
+
   updateConfig(partial = {}) {
     if (partial.token !== undefined) this.token = String(partial.token).trim();
+    if (partial.customTranscriber !== undefined) {
+      this.customTranscriber = partial.customTranscriber || null;
+    }
     if (partial.asrApiUrl !== undefined) {
       this.asrApiUrl = String(partial.asrApiUrl).replace(/\/+$/, "");
       this.asrClient = new ASRClient(this.asrApiUrl);
@@ -375,7 +383,7 @@ export class ActuallyFahmakBot extends EventEmitter {
     }
 
     try {
-      const res = await this.asrClient.transcribeWav(wavBuffer, {
+      const res = await this.activeTranscriber.transcribeWav(wavBuffer, {
         models: session.models,
         whisperVariant: session.whisperVariant,
         filename: `turn_${String(idx).padStart(4, "0")}.wav`,
@@ -523,16 +531,16 @@ export class ActuallyFahmakBot extends EventEmitter {
 
     let health;
     try {
-      health = await this.asrClient.health();
+      health = await this.activeTranscriber.health();
     } catch (err) {
       await interaction.editReply(
-        `Cannot reach ASR server at \`${this.asrApiUrl}\` (${err.message}). Start the transcriber or check the URL in ${BOT_DISPLAY_NAME}.`
+        `Cannot reach transcriber (${err.message}). Check the Transcriber tab in ${BOT_DISPLAY_NAME}.`
       );
       return;
     }
 
     const available = health.whisper_variants || [];
-    if (available.length > 0 && !available.includes(model) && mode !== "artst") {
+    if (!health.builtin && available.length > 0 && !available.includes(model) && mode !== "artst") {
       await interaction.editReply(
         `Requested model \`${model}\` is not loaded on the ASR server (loaded: \`${JSON.stringify(available)}\`).`
       );
@@ -711,8 +719,9 @@ export class ActuallyFahmakBot extends EventEmitter {
     const session = interaction.guildId ? this.sessions.get(interaction.guildId) : null;
     let asrLine;
     try {
-      const health = await this.asrClient.health();
-      asrLine = `ASR server: **online** (\`${this.asrApiUrl}\`, variants: \`${JSON.stringify(health.whisper_variants || [])}\`, mock: \`${health.mock}\`)`;
+      const health = await this.activeTranscriber.health();
+      const target = health.builtin ? "built-in public model" : this.asrApiUrl;
+      asrLine = `ASR server: **online** (\`${target}\`, variants: \`${JSON.stringify(health.whisper_variants || [])}\`, mock: \`${health.mock}\`)`;
     } catch (err) {
       asrLine = `ASR server: **offline** (\`${this.asrApiUrl}\` — \`${err.message}\`)`;
     }

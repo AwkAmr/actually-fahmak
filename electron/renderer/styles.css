@@ -483,9 +483,40 @@ button:disabled {
 /* Forms & Mode Switch */
 .mode-switch {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 20px;
+}
+
+.accuracy-notice {
+  background: var(--accent-amber-dim);
+  border: 1px solid rgba(229, 169, 59, 0.35);
+  border-radius: 6px;
+  padding: 12px 14px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  margin-bottom: 14px;
+  line-height: 1.55;
+}
+
+.accuracy-notice strong {
+  color: var(--accent-amber);
+}
+
+.progress-track {
+  height: 6px;
+  background: var(--bg-well);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent-amber);
+  transition: width 0.2s ease;
 }
 
 .mode-option {

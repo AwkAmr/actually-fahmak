@@ -23,7 +23,7 @@ export function buildDefaultConfig(env = process.env, fallbackTranscriptsDir = n
     env.TRANSCRIPTS_DIR || fallbackTranscriptsDir || path.join(os.homedir(), "ActuallyFahmak-Transcripts");
   return {
     discordBotToken: (env.DISCORD_BOT_TOKEN || "").trim(),
-    asrMode: "remote", // "remote" | "local"
+    asrMode: "remote", // "builtin" | "remote" | "local"
     remoteAsrUrl: (env.ASR_API_URL || `http://127.0.0.1:${DEFAULT_LOCAL_PORT}`).replace(/\/+$/, ""),
     localServerDir: "",
     localServerCommand: "",
@@ -39,6 +39,9 @@ export function buildDefaultConfig(env = process.env, fallbackTranscriptsDir = n
 }
 
 export function getActiveAsrUrl(config) {
+  if (config.asrMode === "builtin") {
+    return "builtin://whisper-small";
+  }
   if (config.asrMode === "local") {
     const port = Number(config.localPort) || DEFAULT_LOCAL_PORT;
     return `http://127.0.0.1:${port}`;
@@ -74,7 +77,7 @@ export class ConfigStore {
   }
 
   _sanitize(cfg, defaults) {
-    const asrMode = cfg.asrMode === "local" ? "local" : "remote";
+    const asrMode = ["builtin", "local", "remote"].includes(cfg.asrMode) ? cfg.asrMode : "remote";
     const localPort = Math.min(65535, Math.max(1024, Number(cfg.localPort) || DEFAULT_LOCAL_PORT));
     const silenceGapSeconds = Math.min(10, Math.max(0.3, Number(cfg.silenceGapSeconds) || 1.2));
     const defaultWhisperVariant = cfg.defaultWhisperVariant === "turbo" ? "turbo" : "large";
