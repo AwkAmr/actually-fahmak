@@ -17,7 +17,6 @@ test("ConfigStore saves, loads, sanitizes, and resolves active ASR URL", async (
 
   const initial = await store.load();
   assert.equal(initial.asrMode, "remote");
-  assert.equal(initial.minimizeOnClose, false);
   assert.equal(getActiveAsrUrl(initial), "http://127.0.0.1:8907");
 
   const updated = await store.save({
@@ -25,9 +24,7 @@ test("ConfigStore saves, loads, sanitizes, and resolves active ASR URL", async (
     remoteAsrUrl: "https://example.modal.run///",
     defaultWhisperVariant: "turbo",
     localPort: 9001,
-    minimizeOnClose: true,
   });
-  assert.equal(updated.minimizeOnClose, true);
   assert.equal(updated.remoteAsrUrl, "https://example.modal.run");
   assert.equal(getActiveAsrUrl(updated), "https://example.modal.run");
 

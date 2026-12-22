@@ -151,14 +151,6 @@ function createWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, "renderer", "index.html"));
-
-  mainWindow.on("close", (event) => {
-    if (!isQuitting && currentConfig?.minimizeOnClose) {
-      event.preventDefault();
-      mainWindow.minimize();
-    }
-  });
-
   mainWindow.on("closed", () => {
     mainWindow = null;
   });

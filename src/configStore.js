@@ -35,7 +35,6 @@ export function buildDefaultConfig(env = process.env, fallbackTranscriptsDir = n
     saveDebugAudio: ["1", "true", "yes"].includes(
       (env.SAVE_DEBUG_AUDIO || "false").toLowerCase()
     ),
-    minimizeOnClose: false,
   };
 }
 
@@ -100,7 +99,6 @@ export class ConfigStore {
       silenceGapSeconds,
       transcriptsDir: path.resolve(String(cfg.transcriptsDir || defaults.transcriptsDir)),
       saveDebugAudio: Boolean(cfg.saveDebugAudio),
-      minimizeOnClose: Boolean(cfg.minimizeOnClose),
     };
   }
 }

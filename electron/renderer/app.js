@@ -58,7 +58,6 @@ function populateConfigForm(cfg) {
   $("input-silence-gap").value = cfg.silenceGapSeconds ?? 1.2;
   $("input-transcripts-dir").value = cfg.transcriptsDir || "";
   $("input-save-debug").checked = Boolean(cfg.saveDebugAudio);
-  $("input-minimize-on-close").checked = Boolean(cfg.minimizeOnClose);
 }
 
 function renderBotStatus(status) {
@@ -379,15 +378,6 @@ async function saveDiscordSettings() {
   showToast("Bot settings saved");
 }
 
-async function saveAppSettings() {
-  const res = await window.fahmak.saveConfig({
-    minimizeOnClose: $("input-minimize-on-close").checked,
-  });
-  state.config = res.config;
-  populateConfigForm(res.config);
-  showToast("Settings saved");
-}
-
 async function bootstrap() {
   // Navigation
   document.querySelectorAll(".nav-item").forEach((btn) => {
@@ -494,8 +484,6 @@ async function bootstrap() {
       showToast("No default Markdown viewer found; revealed file in folder");
     }
   });
-
-  $("btn-save-settings").addEventListener("click", saveAppSettings);
 
   $("btn-clear-logs").addEventListener("click", () => {
     $("log-well").innerHTML = "";
