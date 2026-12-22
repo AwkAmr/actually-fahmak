@@ -2,6 +2,7 @@
   "name": "actually-fahmak",
   "version": "0.3.0",
   "author": "AwkAmr",
+  "license": "MIT",
   "description": "Desktop app and Discord bot for Egyptian Arabic-English code-switched meeting transcription with per-speaker DAVE E2EE voice capture.",
   "type": "module",
   "main": "electron/main.js",
