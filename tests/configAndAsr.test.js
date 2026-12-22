@@ -6,7 +6,9 @@ import path from "node:path";
 import test from "node:test";
 
 import { ASRManager, resolveLocalServerSpawn } from "../src/asrManager.js";
+import { DISCORD_BYTES_PER_SEC, pcmToWav, wavToFloat3216k } from "../src/audio.js";
 import { ConfigStore, getActiveAsrUrl, listTranscripts } from "../src/configStore.js";
+import { PublicTranscriber } from "../src/publicTranscriber.js";
 
 test("ConfigStore saves, loads, sanitizes, and resolves active ASR URL", async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "af-config-"));
@@ -29,9 +31,12 @@ test("ConfigStore saves, loads, sanitizes, and resolves active ASR URL", async (
   const localCfg = await store.save({ asrMode: "local" });
   assert.equal(getActiveAsrUrl(localCfg), "http://127.0.0.1:9001");
 
+  const builtinCfg = await store.save({ asrMode: "builtin" });
+  assert.equal(getActiveAsrUrl(builtinCfg), "builtin://whisper-large-v3-turbo");
+
   const reloaded = await store.load();
   assert.equal(reloaded.defaultWhisperVariant, "turbo");
-  assert.equal(reloaded.asrMode, "local");
+  assert.equal(reloaded.asrMode, "builtin");
 
   await fs.rm(tmpDir, { recursive: true, force: true });
 });
@@ -129,5 +134,22 @@ test("listTranscripts returns only .md files sorted newest first", async () => {
     ["20261221_newer.md", "20261221_older.md"]
   );
 
+  await fs.rm(tmpDir, { recursive: true, force: true });
+});
+
+test("wavToFloat3216k downsamples 48kHz stereo WAV to 16kHz mono float32", () => {
+  const pcm = Buffer.alloc(DISCORD_BYTES_PER_SEC); // 1.0s at 48kHz stereo
+  const wav = pcmToWav(pcm);
+  const f32 = wavToFloat3216k(wav);
+  assert.equal(f32.length, 16_000);
+});
+
+test("PublicTranscriber reports not_installed by default and rejects health until installed", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "af-pub-"));
+  const pub = new PublicTranscriber(tmpDir);
+  const status = await pub.init();
+  assert.equal(status.installed, false);
+  assert.equal(status.state, "not_installed");
+  await assert.rejects(() => pub.health(), /not installed/i);
   await fs.rm(tmpDir, { recursive: true, force: true });
 });

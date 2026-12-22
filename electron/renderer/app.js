@@ -37,9 +37,12 @@ function setAsrModeUI(mode) {
   document.querySelectorAll(".mode-option").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.asrMode === mode);
   });
+  $("panel-builtin").classList.toggle("hidden", mode !== "builtin");
   $("panel-remote").classList.toggle("hidden", mode !== "remote");
   $("panel-local").classList.toggle("hidden", mode !== "local");
-  $("rail-asr-mode").textContent = mode === "local" ? "Local folder" : "Remote URL";
+  const modeLabel =
+    mode === "builtin" ? "Built-in public" : mode === "local" ? "Local folder" : "Remote URL";
+  $("rail-asr-mode").textContent = modeLabel;
 }
 
 function populateConfigForm(cfg) {
@@ -179,6 +182,49 @@ function renderAsrHealth(health) {
   }
 }
 
+function renderPublicModel(pm) {
+  const pill = $("public-model-pill");
+  const meta = $("public-model-meta");
+  const installBtn = $("btn-install-public");
+  const removeBtn = $("btn-remove-public");
+  const track = $("public-progress-track");
+  const fill = $("public-progress-fill");
+
+  pill.className = "pill";
+  if (pm.state === "downloading" || pm.state === "loading") {
+    pill.textContent = pm.state === "downloading" ? `Downloading ${pm.progress}%` : "Loading";
+    pill.classList.add("warn");
+    meta.textContent = pm.progressFile ? `Fetching ${pm.progressFile}...` : "Preparing public Whisper model...";
+    installBtn.disabled = true;
+    removeBtn.disabled = true;
+    track.classList.remove("hidden");
+    fill.style.width = `${Math.max(5, pm.progress || 0)}%`;
+  } else if (pm.installed) {
+    pill.textContent = "Installed";
+    pill.classList.add("online");
+    meta.textContent = `${pm.label} ready locally.`;
+    installBtn.textContent = "Installed";
+    installBtn.disabled = true;
+    removeBtn.disabled = false;
+    track.classList.add("hidden");
+  } else if (pm.state === "error") {
+    pill.textContent = "Error";
+    pill.classList.add("error");
+    meta.textContent = pm.lastError || "Download failed.";
+    installBtn.textContent = "Retry download";
+    installBtn.disabled = false;
+    removeBtn.disabled = true;
+    track.classList.add("hidden");
+  } else {
+    pill.textContent = "Not installed";
+    meta.textContent = "Standard whisper-large-v3-turbo (~800 MB download).";
+    installBtn.textContent = "Download public model";
+    installBtn.disabled = false;
+    removeBtn.disabled = true;
+    track.classList.add("hidden");
+  }
+}
+
 function renderAsrProcess(proc) {
   state.asrProcess = proc;
   const pill = $("local-proc-pill");
@@ -300,7 +346,8 @@ async function toggleBot() {
 
 function getSelectedAsrMode() {
   const active = document.querySelector(".mode-option.active");
-  return active?.dataset.asrMode === "local" ? "local" : "remote";
+  const mode = active?.dataset.asrMode;
+  return ["builtin", "local", "remote"].includes(mode) ? mode : "remote";
 }
 
 async function saveTranscriberSettings() {
@@ -353,9 +400,11 @@ async function bootstrap() {
   const runHealth = async () => {
     const mode = getSelectedAsrMode();
     const probeUrl =
-      mode === "local"
-        ? `http://127.0.0.1:${Number($("input-local-port").value) || 8907}`
-        : $("input-remote-url").value.trim();
+      mode === "builtin"
+        ? undefined
+        : mode === "local"
+          ? `http://127.0.0.1:${Number($("input-local-port").value) || 8907}`
+          : $("input-remote-url").value.trim();
     const health = await window.fahmak.checkAsrHealth(probeUrl || undefined);
     renderAsrHealth(health);
     showToast(health.ok ? `Transcriber online (${health.latencyMs} ms)` : "Transcriber offline");
@@ -395,6 +444,24 @@ async function bootstrap() {
     showToast("Local ASR server stopped");
   });
 
+  $("btn-install-public").addEventListener("click", async () => {
+    await saveTranscriberSettings();
+    try {
+      showToast("Downloading public Whisper model...");
+      const pm = await window.fahmak.installPublicModel();
+      renderPublicModel(pm);
+      showToast("Public model installed");
+    } catch (err) {
+      showToast(err.message || "Public model download failed");
+    }
+  });
+
+  $("btn-remove-public").addEventListener("click", async () => {
+    const pm = await window.fahmak.uninstallPublicModel();
+    renderPublicModel(pm);
+    showToast("Public model removed");
+  });
+
   $("btn-toggle-token").addEventListener("click", () => {
     const input = $("input-bot-token");
     const isHidden = input.type === "password";
@@ -425,6 +492,7 @@ async function bootstrap() {
   window.fahmak.onBotStatus(renderBotStatus);
   window.fahmak.onAsrHealth(renderAsrHealth);
   window.fahmak.onAsrProcess(renderAsrProcess);
+  window.fahmak.onPublicModel(renderPublicModel);
   window.fahmak.onLog(appendLog);
   window.fahmak.onTranscript((info) => {
     showToast(`Saved transcript: ${info.filename}`);
@@ -445,6 +513,7 @@ async function bootstrap() {
   renderBotStatus(botStatus);
   renderAsrHealth(asrState.health);
   renderAsrProcess(asrState.process);
+  if (asrState.publicModel) renderPublicModel(asrState.publicModel);
   for (const entry of logs) appendLog(entry);
 }
 

@@ -24,23 +24,29 @@
       "package.json"
     ],
     "asarUnpack": [
-      "node_modules/@snazzah/davey/**"
+      "node_modules/@snazzah/davey/**",
+      "node_modules/onnxruntime-node/**"
     ],
     "win": {
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },
     "linux": {
-      "target": ["AppImage"],
+      "target": [
+        "AppImage"
+      ],
       "category": "AudioVideo"
     }
   },
   "dependencies": {
     "@discordjs/voice": "^0.19.2",
+    "@huggingface/transformers": "^4.3.2",
     "@snazzah/davey": "^0.2.1",
     "discord.js": "^14.28.1",
     "dotenv": "^16.4.7",
