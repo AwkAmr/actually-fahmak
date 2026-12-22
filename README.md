@@ -1,49 +1,48 @@
 # Actually Fahmak
 
-Locally hosted Discord bot for Egyptian Arabic–English code-switched meetings (`discord.js` + `@discordjs/voice` + `@snazzah/davey` for native Discord DAVE E2EE voice receive). It joins a voice channel, records **each speaker's audio stream separately**, splits speech into natural turns on silence, and transcribes every turn using your local **Egyptian Arabic–English code-switching ASR server** (`arabic-code-switching-asr`).
+Desktop app and Discord bot for **Egyptian Arabic–English code-switched** voice meetings (`Electron` + `discord.js` + `@discordjs/voice` + `@snazzah/davey` for native Discord DAVE E2EE voice receive).
 
-## Architecture
+It joins a Discord voice channel, captures **each speaker's audio stream separately**, splits speech into natural turns on silence, and transcribes every turn through any compatible HTTP ASR server — either a **remote URL** (such as a hosted deployment) or an **external local server folder** launched right from the app.
 
-```
-Discord Voice Channel (DAVE E2EE per-user Opus via @discordjs/voice + @snazzah/davey)
-   └── prism-media Opus Decoder (48 kHz stereo PCM -> WAV per speaker turn)
-         └── POST http://127.0.0.1:8000/transcribe  (your local RTX 4070 FastAPI server)
-               └── Chronological Markdown Transcript (.md attached + Discord preview)
-```
+## Features
 
-## 1. Install & Configure
+- **Per-speaker isolated audio capture** with exact Discord display names (handles overlapping speech cleanly).
+- **Flexible transcriber connection** with live `/health` monitoring:
+  - **Remote URL mode:** connect to any hosted `/health` + `/transcribe` endpoint.
+  - **Local folder mode:** pick an external local transcriber folder in the app and start/stop it directly.
+- **Native Discord permissions:** `/record`, `/stop`, and `/status` are restricted to **Server Administrators** by default. Server owners can grant specific roles, users, or channels in **Discord → Server Settings → Integrations → Actually Fahmak**.
+- **Built-in bilingual transcript viewer:** browse, read (with automatic Arabic RTL + English alignment), and copy saved `.md` transcripts.
+
+## Run from Source
 
 ```bash
-cd "../actually-fahmak"
 npm install
-cp .env.example .env
-# Edit .env and paste your DISCORD_BOT_TOKEN
-```
-
-## 2. Run Both Processes Locally
-
-**Terminal 1 — Start your local ASR server** (inside `arabic-code-switching-asr`):
-
-```bash
-cd "../arabic-code-switching-asr"
-.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
-```
-
-**Terminal 2 — Start the Discord bot** (inside `actually-fahmak`):
-
-```bash
-cd "../actually-fahmak"
 npm start
 ```
 
-## 3. Slash Commands
+Prefer headless terminal mode (using `.env`)?
 
-- `/record [model: large|turbo] [mode: fused|whisper|artst] [live: False|True]` — Joins your voice channel and starts recording per-speaker turns.
-  - `large` (default): `13.37%` WER, `4.8×` real time on RTX 4070 (`6.6 GB` VRAM).
-  - `turbo`: `14.72%` WER, `14.1×` real time on RTX 4070 (`3.4 GB` VRAM).
-  - `live: True` (default `False`): posts each speaker's line in the text channel as soon as they pause for `1.2 s`, then saves and uploads the full `.md` file on `/stop`.
-- `/stop` — Stops recording, leaves the call, transcribes all turns chronologically, saves to `transcripts/<timestamp>_<channel>.md`, and uploads the `.md` file + preview to the text channel.
-- `/status` — Shows current recording state and local ASR server health.
+```bash
+cp .env.example .env
+# Edit .env with your DISCORD_BOT_TOKEN and ASR_API_URL
+npm run bot
+```
+
+## Slash Commands
+
+- `/record [model: large|turbo] [mode: fused|whisper|artst] [live: False|True]` — Joins your voice channel and records isolated per-speaker turns.
+- `/stop` — Stops recording, leaves the voice channel, transcribes all turns chronologically, saves to `<transcripts>/<timestamp>_<channel>.md`, and uploads the `.md` file + preview in Discord.
+- `/status` — Shows recording state and transcriber server health.
+
+## Packaging Installers
+
+```bash
+# Windows installer (.exe)
+npm run dist:win
+
+# Linux AppImage
+npm run dist:linux
+```
 
 ## Tests & Voice Check
 
