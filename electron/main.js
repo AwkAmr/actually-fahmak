@@ -259,8 +259,12 @@ function registerIpc() {
   });
 
   ipcMain.handle("transcripts:openFile", async (_event, filePath) => {
-    await shell.openPath(filePath);
-    return true;
+    const errMsg = await shell.openPath(filePath);
+    if (errMsg) {
+      shell.showItemInFolder(filePath);
+      return { ok: false, error: errMsg, fallback: "folder" };
+    }
+    return { ok: true, error: null, fallback: null };
   });
 
   ipcMain.handle("logs:get", async () => logBuffer.slice());

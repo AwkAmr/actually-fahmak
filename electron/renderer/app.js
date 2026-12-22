@@ -477,9 +477,11 @@ async function bootstrap() {
     await navigator.clipboard.writeText(state.selectedTranscriptText);
     showToast("Markdown copied to clipboard");
   });
-  $("btn-open-transcript-file").addEventListener("click", () => {
-    if (state.selectedTranscriptPath) {
-      window.fahmak.openFile(state.selectedTranscriptPath);
+  $("btn-open-transcript-file").addEventListener("click", async () => {
+    if (!state.selectedTranscriptPath) return;
+    const res = await window.fahmak.openFile(state.selectedTranscriptPath);
+    if (res && !res.ok) {
+      showToast("No default Markdown viewer found; revealed file in folder");
     }
   });
 
