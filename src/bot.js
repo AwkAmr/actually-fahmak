@@ -29,7 +29,7 @@ import prism from "prism-media";
 
 import { ASRClient } from "./asrClient.js";
 import { DISCORD_BYTES_PER_SEC, pcmDurationSec, pcmToWav } from "./audio.js";
-import { buildDiscordPreview, formatMarkdown, formatTimestamp } from "./transcript.js";
+import { formatMarkdown, formatTimestamp } from "./transcript.js";
 
 export const BOT_DISPLAY_NAME = "Actually Fahmak";
 
@@ -698,15 +698,11 @@ export class ActuallyFahmakBot extends EventEmitter {
       durationSec,
     });
 
-    const headerLine =
-      `**${BOT_DISPLAY_NAME} — ${session.live ? "Full transcript saved" : "Transcript ready"} (#${session.voiceChannelName})** ` +
+    const content =
+      `**${BOT_DISPLAY_NAME} - ${session.live ? "Full transcript saved" : "Transcript ready"} (#${session.voiceChannelName})** ` +
       `(\`${formatTimestamp(durationSec)}\`, ${lines.length} turns` +
       (session.failedTurns ? `, ${session.failedTurns} failed` : "") +
       `, \`${session.models}/${session.whisperVariant}\`)`;
-
-    const content = session.live
-      ? headerLine
-      : `${headerLine}\n\n${buildDiscordPreview(lines)}`.slice(0, 2000);
 
     await interaction.editReply(`Finished transcribing **${session.voiceChannelName}**.`);
     await interaction.channel.send({
