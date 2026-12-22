@@ -6,9 +6,13 @@ It joins a Discord voice channel, captures **each speaker's audio stream separat
 
 ## Accuracy Warning (Public vs. Private Model)
 
-> **Important:** The optional built-in public model uses standard open-source Whisper (`whisper-small`). Its Word Error Rate (WER) on **Egyptian Arabic–English code-switching is known to be poor** — standard zero-shot Whisper frequently drops dialect words or mangles Arabic–English switches.
->
-> Our private fine-tuned Egyptian–English model achieves **`13.37%` WER** on the ArzEn code-switching test set, but it is **not publicly released yet**. When installing or running Actually Fahmak, downloading the public model is **completely optional** — skip it if you have access to the private model server or a hosted URL.
+> **Important:** The optional built-in public model uses standard zero-shot `whisper-large-v3-turbo`. We know its Egyptian Arabic–English accuracy is rough — our private fine-tuned model is **not publicly released yet**. Downloading the public model is completely optional; skip it if you have access to the private model server or a hosted URL.
+
+| Model (ArzEn Test Set) | Overall WER | Code-Switched WER | Status |
+|---|---|---|---|
+| Public `whisper-large-v3-turbo` (zero-shot) | **61.31%** | **64.24%** | Optional built-in download |
+| Private model (fast variant) | **14.72%** | — | Not publicly released yet |
+| Private model (best) | **13.37%** | — | Not publicly released yet |
 
 ## Features
 

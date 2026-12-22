@@ -10,8 +10,8 @@ import path from "node:path";
 
 import { wavToFloat3216k } from "./audio.js";
 
-export const PUBLIC_MODEL_ID = "onnx-community/whisper-small";
-export const PUBLIC_MODEL_LABEL = "whisper-small (public)";
+export const PUBLIC_MODEL_ID = "onnx-community/whisper-large-v3-turbo";
+export const PUBLIC_MODEL_LABEL = "whisper-large-v3-turbo (public)";
 
 export function defaultPublicCacheDir() {
   if (process.platform === "win32") {

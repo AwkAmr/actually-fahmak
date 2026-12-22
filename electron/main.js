@@ -103,7 +103,7 @@ async function checkActiveHealth(overrideUrl) {
       const data = await publicTranscriber.health();
       const health = {
         ok: true,
-        url: "builtin://whisper-small",
+        url: "builtin://whisper-large-v3-turbo",
         latencyMs: Date.now() - start,
         whisperVariants: data.whisper_variants,
         mock: false,
@@ -116,7 +116,7 @@ async function checkActiveHealth(overrideUrl) {
     } catch (err) {
       const health = {
         ok: false,
-        url: "builtin://whisper-small",
+        url: "builtin://whisper-large-v3-turbo",
         latencyMs: Date.now() - start,
         whisperVariants: [],
         mock: null,

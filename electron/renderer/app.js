@@ -217,7 +217,7 @@ function renderPublicModel(pm) {
     track.classList.add("hidden");
   } else {
     pill.textContent = "Not installed";
-    meta.textContent = "Standard Whisper small (~250 MB download).";
+    meta.textContent = "Standard whisper-large-v3-turbo (~800 MB download).";
     installBtn.textContent = "Download public model";
     installBtn.disabled = false;
     removeBtn.disabled = true;

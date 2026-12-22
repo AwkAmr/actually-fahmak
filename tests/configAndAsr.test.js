@@ -32,7 +32,7 @@ test("ConfigStore saves, loads, sanitizes, and resolves active ASR URL", async (
   assert.equal(getActiveAsrUrl(localCfg), "http://127.0.0.1:9001");
 
   const builtinCfg = await store.save({ asrMode: "builtin" });
-  assert.equal(getActiveAsrUrl(builtinCfg), "builtin://whisper-small");
+  assert.equal(getActiveAsrUrl(builtinCfg), "builtin://whisper-large-v3-turbo");
 
   const reloaded = await store.load();
   assert.equal(reloaded.defaultWhisperVariant, "turbo");

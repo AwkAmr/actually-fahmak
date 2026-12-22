@@ -149,10 +149,6 @@
 
             <div class="console-block">
               <div class="mode-switch" role="radiogroup" aria-label="Transcriber hosting mode">
-                <button type="button" class="mode-option" data-asr-mode="builtin">
-                  <strong>Built-in public model</strong>
-                  <span>Optional download, runs locally with no setup</span>
-                </button>
                 <button type="button" class="mode-option active" data-asr-mode="remote">
                   <strong>Remote or running URL</strong>
                   <span>Link to a hosted or already-running server</span>
@@ -161,20 +157,25 @@
                   <strong>Local server folder</strong>
                   <span>Pick a server folder and launch it here</span>
                 </button>
+                <button type="button" class="mode-option" data-asr-mode="builtin">
+                  <strong>Built-in public model</strong>
+                  <span>Optional download, runs locally with no setup</span>
+                </button>
               </div>
 
               <!-- Built-in Public Model panel -->
               <div class="mode-panel hidden" id="panel-builtin">
                 <div class="accuracy-notice" role="note">
-                  <strong>Accuracy notice:</strong> The optional public Whisper model has much higher word error rate on
-                  Egyptian Arabic–English code-switching. Skip this download if you have access to the private model
-                  (<code>13.37%</code> WER, not yet publicly released).
+                  <strong>Egyptian–English benchmark (ArzEn test):</strong> Public zero-shot
+                  <code>whisper-large-v3-turbo</code> scores <strong>61.31% WER</strong> (64.24% on code-switched
+                  speech), compared to <strong>13.37% WER</strong> (14.72% fast variant) for our unreleased private
+                  model. Skip this download if you have access to the private model.
                 </div>
 
                 <div class="local-process-bar">
                   <div>
                     <span class="pill" id="public-model-pill">Not installed</span>
-                    <span class="proc-meta" id="public-model-meta">Standard Whisper small (~250 MB download).</span>
+                    <span class="proc-meta" id="public-model-meta">Standard whisper-large-v3-turbo (~800 MB download).</span>
                   </div>
                   <div class="block-actions">
                     <button type="button" class="btn-primary" id="btn-install-public">Download public model</button>

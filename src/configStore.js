@@ -40,7 +40,7 @@ export function buildDefaultConfig(env = process.env, fallbackTranscriptsDir = n
 
 export function getActiveAsrUrl(config) {
   if (config.asrMode === "builtin") {
-    return "builtin://whisper-small";
+    return "builtin://whisper-large-v3-turbo";
   }
   if (config.asrMode === "local") {
     const port = Number(config.localPort) || DEFAULT_LOCAL_PORT;
