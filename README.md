@@ -11,6 +11,8 @@
   <a href="https://github.com/AwkAmr/actually-fahmak/releases/latest"><strong>Download latest installer &raquo;</strong></a>
   <br />
   <br />
+  <a href="#demo">Demo</a>
+  &nbsp;/&nbsp;
   <a href="#features">Features</a>
   &nbsp;/&nbsp;
   <a href="#accuracy-public-vs-private-model">Accuracy</a>
@@ -35,6 +37,7 @@
   <summary>Table of contents</summary>
   <ol>
     <li><a href="#about">About</a></li>
+    <li><a href="#demo">Demo</a></li>
     <li><a href="#features">Features</a></li>
     <li><a href="#accuracy-public-vs-private-model">Accuracy (public vs. private model)</a></li>
     <li><a href="#built-with">Built with</a></li>
@@ -67,6 +70,14 @@ Discord Voice Channel (per-speaker DAVE E2EE Opus streams)
 ```
 
 Even if three people talk at the exact same time, the bot captures three separate audio clips with 100% exact speaker attribution and zero cross-talk.
+
+---
+
+## Demo
+
+https://github.com/user-attachments/assets/5f824f1b-96ef-4c42-91d5-bb6c7be10757
+
+<sub>26-second overview of Discord voice capture, the desktop console, and Arabic RTL transcripts. Background music: "Saturday Morning" by Purrple Cat (CC BY 4.0).</sub>
 
 ---
 
