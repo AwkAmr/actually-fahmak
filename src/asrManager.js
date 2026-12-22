@@ -230,6 +230,7 @@ export class ASRManager extends EventEmitter {
     const child = spawn(spec.command, spec.args, {
       cwd: spec.cwd,
       shell: spec.shell,
+      detached: process.platform !== "win32",
       env: { ...process.env, PYTHONUNBUFFERED: "1" },
       windowsHide: true,
     });
@@ -278,11 +279,20 @@ export class ASRManager extends EventEmitter {
     });
 
     // Probe health quickly while booting
-    setTimeout(() => this.checkHealth(url).catch(() => {}), 2000);
+    this._bootProbeTimer = setTimeout(() => {
+      this._bootProbeTimer = null;
+      this.checkHealth(url).catch(() => {});
+    }, 2000);
+    this._bootProbeTimer.unref?.();
     return this.getProcessState();
   }
 
   async stopLocal() {
+    if (this._bootProbeTimer) {
+      clearTimeout(this._bootProbeTimer);
+      this._bootProbeTimer = null;
+    }
+
     const child = this.child;
     if (!child) {
       this._setProcessState({ state: "stopped", pid: null, lastError: null });
@@ -292,19 +302,37 @@ export class ASRManager extends EventEmitter {
     this._log("info", `Stopping local ASR server (pid=${child.pid})...`);
     this.child = null;
 
+    const killTree = (signal) => {
+      if (process.platform === "win32" && child.pid) {
+        spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true });
+      } else if (child.pid) {
+        try {
+          process.kill(-child.pid, signal);
+        } catch {
+          child.kill(signal);
+        }
+      } else {
+        child.kill(signal);
+      }
+    };
+
     await new Promise((resolve) => {
       let settled = false;
+      let killTimer = null;
       const done = () => {
         if (!settled) {
           settled = true;
+          if (killTimer) clearTimeout(killTimer);
+          child.stdout?.destroy();
+          child.stderr?.destroy();
           resolve();
         }
       };
 
       child.once("exit", done);
-      setTimeout(() => {
+      killTimer = setTimeout(() => {
         try {
-          child.kill("SIGKILL");
+          killTree("SIGKILL");
         } catch {
           // Ignore
         }
@@ -312,11 +340,7 @@ export class ASRManager extends EventEmitter {
       }, 4000);
 
       try {
-        if (process.platform === "win32" && child.pid) {
-          spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true });
-        } else {
-          child.kill("SIGTERM");
-        }
+        killTree("SIGTERM");
       } catch {
         done();
       }
