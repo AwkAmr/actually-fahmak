@@ -21,6 +21,7 @@
     "files": [
       "electron/**/*",
       "src/**/*",
+      "build/icon.png",
       "package.json"
     ],
     "asarUnpack": [
@@ -28,6 +29,7 @@
       "node_modules/onnxruntime-node/**"
     ],
     "win": {
+      "icon": "build/icon.png",
       "target": [
         {
           "target": "nsis",
@@ -37,7 +39,15 @@
         }
       ]
     },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Actually Fahmak"
+    },
     "linux": {
+      "icon": "build/icon.png",
       "target": [
         "AppImage"
       ],

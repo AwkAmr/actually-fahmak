@@ -24,6 +24,15 @@ It joins a Discord voice channel, captures **each speaker's audio stream separat
 - **Native Discord permissions:** `/record`, `/stop`, and `/status` are restricted to **Server Administrators** by default. Server owners can grant specific roles, users, or channels in **Discord → Server Settings → Integrations → Actually Fahmak**.
 - **Built-in bilingual transcript viewer:** browse, read (with automatic Arabic RTL + English alignment), and copy saved `.md` transcripts.
 
+## Download & Install (No Coding Required)
+
+Download the latest installer from the **[Releases](https://github.com/AwkAmr/actually-fahmak/releases)** page:
+
+- **Windows:** Download `Actually Fahmak Setup <version>.exe` and double-click to install.
+- **Linux:** Download `Actually Fahmak-<version>.AppImage`, mark it executable, and run it.
+
+Everything needed for Discord voice capture and the optional built-in public model is bundled inside the installer — no Node.js, Python, or terminal commands required.
+
 ## Run from Source
 
 ```bash
