@@ -309,20 +309,19 @@ async function refreshTranscripts() {
 async function selectTranscript(item) {
   state.selectedTranscriptPath = item.path;
   try {
-    const content = await window.fahmak.readTranscript(item.path);
-    state.selectedTranscriptText = content;
+    const result = await window.fahmak.readTranscript(item.path);
+    const raw = typeof result === "string" ? result : result.raw;
+    const html = typeof result === "string" ? null : result.html;
+    state.selectedTranscriptText = raw;
     $("preview-filename").textContent = item.filename;
     $("btn-copy-transcript").disabled = false;
     $("btn-open-transcript-file").disabled = false;
 
     const body = $("preview-body");
-    body.innerHTML = "";
-    for (const line of content.split(/\r?\n/)) {
-      const p = document.createElement("p");
-      p.className = "preview-line";
-      p.setAttribute("dir", "auto");
-      p.textContent = line || "\u00A0";
-      body.appendChild(p);
+    if (html) {
+      body.innerHTML = html;
+    } else {
+      body.textContent = raw;
     }
     refreshTranscripts();
   } catch (err) {
