@@ -1,12 +1,12 @@
-/* Actually Fahmak — Dialect Lab Studio Theme
- * Dark broadcast masthead (#0a151c) + warm parchment workspace (#f5efdf / #fff7e7),
- * Fraunces editorial display serif, Public Sans UI, Noto Sans Arabic RTL,
+/* Actually Fahmak — Dialect Lab Studio Theme (Sidebar Layout)
+ * Dark broadcast sidebar (#0a151c) + warm parchment workspace (#f5efdf / #fff7e7),
+ * Fraunces display serif, Public Sans UI, Noto Sans Arabic RTL,
  * warm broadcast amber (#ffb45e) and burnt sienna (#a43d18).
  */
 
 :root {
   --studio: #0a151c;
-  --studio-surface: #0f1f29;
+  --studio-hover: rgba(255, 247, 231, 0.06);
   --canvas: #f5efdf;
   --paper: #fff7e7;
   --paper-soft: #efe6d2;
@@ -25,10 +25,8 @@
   --amber-tint: rgba(255, 180, 94, 0.22);
 
   --rust: #a43d18;
-  --rust-hover: #7c2c10;
   --rust-tint: rgba(164, 61, 24, 0.1);
 
-  --teal: #2f6f8f;
   --live-light: #1e7a56;
   --live-light-tint: rgba(30, 122, 86, 0.12);
   --live-dark: #5de0a8;
@@ -77,45 +75,42 @@ code {
   color: var(--ink);
 }
 
+/* 2-Pane Sidebar Shell */
 .app-shell {
   display: flex;
-  flex-direction: column;
   height: 100vh;
 }
 
-.shell {
-  width: min(1040px, calc(100% - 48px));
-  margin-inline: auto;
-}
-
-/* Dark Studio Masthead */
-.studio-masthead {
+/* Dark Studio Sidebar */
+.studio-sidebar {
+  width: 244px;
+  flex-shrink: 0;
   background: linear-gradient(180deg, #0d1b24 0%, var(--studio) 100%);
   color: var(--paper);
-  border-bottom: 1px solid rgba(255, 247, 231, 0.08);
-  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 16px 18px;
 }
 
-.masthead-inner {
-  min-height: 74px;
+.sidebar-top {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  flex-direction: column;
+  gap: 28px;
 }
 
 .brand-lockup {
   display: flex;
   align-items: center;
-  gap: 11px;
-  flex-shrink: 0;
+  gap: 10px;
+  padding-inline: 6px;
 }
 
 .signal-bars {
   display: flex;
   align-items: center;
   gap: 3px;
-  height: 28px;
+  height: 26px;
   color: var(--amber);
 }
 
@@ -126,11 +121,11 @@ code {
   transition: height 0.25s var(--ease), background-color 0.25s var(--ease);
 }
 
-.signal-bars span:nth-child(1) { height: 9px; }
-.signal-bars span:nth-child(2) { height: 17px; }
-.signal-bars span:nth-child(3) { height: 25px; }
-.signal-bars span:nth-child(4) { height: 16px; }
-.signal-bars span:nth-child(5) { height: 10px; }
+.signal-bars span:nth-child(1) { height: 8px; }
+.signal-bars span:nth-child(2) { height: 16px; }
+.signal-bars span:nth-child(3) { height: 24px; }
+.signal-bars span:nth-child(4) { height: 15px; }
+.signal-bars span:nth-child(5) { height: 9px; }
 
 .signal-bars.online span {
   background: var(--amber);
@@ -148,65 +143,105 @@ code {
 
 @keyframes vu-pulse {
   0%, 100% { height: 8px; }
-  50% { height: 24px; }
+  50% { height: 23px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .signal-bars.recording span {
     animation: none;
-    height: 18px;
+    height: 17px;
   }
 }
 
 .brand-name {
-  font: 500 1.4rem/1 var(--display);
+  font: 500 1.32rem/1 var(--display);
   letter-spacing: -0.01em;
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 7px;
   color: var(--paper);
 }
 
 .brand-arabic {
   font-family: var(--font-ar);
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 700;
   color: var(--amber);
 }
 
-/* Horizontal Masthead Navigation (Dialect Lab underline tabs) */
-.masthead-nav {
+.sidebar-nav {
   display: flex;
-  align-items: center;
-  gap: 20px;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .nav-item {
+  width: 100%;
+  text-align: left;
   background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
   color: #ecd8ba;
   font-family: var(--font-ui);
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 500;
-  padding: 8px 2px;
+  padding: 10px 12px;
   cursor: pointer;
-  transition: color 0.16s var(--ease), border-color 0.16s var(--ease);
+  transition: background-color 0.16s var(--ease), color 0.16s var(--ease);
 }
 
 .nav-item:hover {
+  background: var(--studio-hover);
   color: var(--paper);
 }
 
 .nav-item.active {
-  color: var(--paper);
-  border-bottom-color: var(--amber);
+  background: rgba(255, 180, 94, 0.14);
+  border-color: rgba(255, 180, 94, 0.35);
+  color: var(--amber);
 }
 
-.strip-controls {
+.sidebar-footer {
+  border-top: 1px solid rgba(255, 247, 231, 0.12);
+  padding: 14px 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.sidebar-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-stat span {
+  color: #96a7b3;
+}
+
+.sidebar-stat strong {
+  color: var(--paper);
+  font-weight: 500;
+}
+
+/* Main Warm Parchment Pane */
+.main-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage-bar {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
+  padding: 16px 36px;
+  border-bottom: 1px solid var(--rule-hairline);
+  background: var(--canvas);
   flex-shrink: 0;
 }
 
@@ -217,9 +252,9 @@ code {
   min-height: 38px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(9, 19, 28, 0.65);
-  color: var(--paper);
+  border: 1px solid rgba(36, 29, 25, 0.22);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-ui);
   font-size: 0.84rem;
   font-weight: 500;
@@ -228,8 +263,8 @@ code {
 }
 
 .health-readout:hover {
-  background: #233442;
-  border-color: rgba(255, 255, 255, 0.6);
+  background: #fffdf8;
+  border-color: rgba(36, 29, 25, 0.42);
 }
 
 .led {
@@ -241,29 +276,25 @@ code {
 }
 
 .led.online {
-  background: var(--live-dark);
-}
-
-.stage .led.online {
   background: var(--live-light);
 }
 
 .led.offline {
-  background: #e06b50;
+  background: var(--rust);
 }
 
 .led.warn {
-  background: var(--amber);
+  background: #d9892b;
 }
 
-/* Main Warm Parchment Stage */
 .stage {
   flex: 1;
   overflow-y: auto;
-  padding-block: 30px 40px;
+  padding: 28px 36px 40px;
 }
 
 .stage-inner {
+  max-width: 880px;
   position: relative;
 }
 
@@ -292,7 +323,7 @@ code {
   color: var(--ink);
 }
 
-/* Dialect Lab Editorial Blocks & Paper Panels */
+/* Editorial Blocks & Paper Panels */
 .status-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -419,7 +450,7 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
-.studio-masthead button:focus-visible {
+.studio-sidebar button:focus-visible {
   outline-color: var(--paper);
 }
 
@@ -712,7 +743,7 @@ input[type="password"],
 /* Transcripts Viewer */
 .transcripts-layout {
   display: grid;
-  grid-template-columns: 270px minmax(0, 1fr);
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 18px;
   min-height: 440px;
 }
@@ -804,14 +835,14 @@ input[type="password"],
   word-break: break-word;
 }
 
-/* Live Logs (dark studio console well for high-contrast terminal readability) */
+/* Live Logs */
 .log-well {
   background: var(--studio);
   color: var(--paper);
   border: 1px solid #1e313e;
   border-radius: 16px;
   padding: 16px 18px;
-  height: 480px;
+  height: 500px;
   overflow-y: auto;
   font-family: var(--font-mono);
   font-size: 0.8rem;
@@ -847,41 +878,10 @@ input[type="password"],
   color: var(--amber);
 }
 
-/* Dark Studio Footer */
-.studio-footer {
-  background: var(--studio);
-  color: #c6c7c6;
-  border-top: 1px solid rgba(255, 247, 231, 0.08);
-  flex-shrink: 0;
-}
-
-.footer-inner {
-  min-height: 40px;
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  font-size: 0.82rem;
-}
-
-.footer-stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.footer-stat span {
-  color: #96a7b3;
-}
-
-.footer-stat strong {
-  color: var(--paper);
-  font-weight: 500;
-}
-
 /* Toast */
 .toast {
   position: fixed;
-  bottom: 52px;
+  bottom: 24px;
   right: 28px;
   background: var(--studio);
   border: 1px solid var(--amber);

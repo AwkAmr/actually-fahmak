@@ -15,9 +15,9 @@
   </head>
   <body>
     <div class="app-shell">
-      <!-- Dark Broadcast Masthead (Dialect Lab studio band) -->
-      <header class="studio-masthead">
-        <div class="shell masthead-inner">
+      <!-- Dark Studio Sidebar (Dialect Lab #0a151c) -->
+      <aside class="studio-sidebar" aria-label="Main navigation">
+        <div class="sidebar-top">
           <div class="brand-lockup">
             <div class="signal-bars" id="signal-bars" aria-hidden="true">
               <span></span><span></span><span></span><span></span><span></span>
@@ -27,7 +27,7 @@
             </h1>
           </div>
 
-          <nav class="masthead-nav" aria-label="Main navigation">
+          <nav class="sidebar-nav">
             <button type="button" class="nav-item active" data-view="studio">
               Studio
             </button>
@@ -44,320 +44,319 @@
               Live logs
             </button>
           </nav>
-
-          <div class="strip-controls">
-            <button
-              type="button"
-              class="health-readout"
-              id="top-health-btn"
-              title="Test transcriber connection"
-            >
-              <span class="led" id="top-health-led"></span>
-              <span class="health-copy" id="top-health-text">Checking...</span>
-            </button>
-
-            <button type="button" class="btn-amber" id="top-bot-toggle">
-              Connect bot
-            </button>
-          </div>
         </div>
-      </header>
 
-      <!-- Warm Parchment Workspace -->
-      <main class="stage">
-        <div class="shell stage-inner">
-          <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-          <!-- VIEW 1: STUDIO OVERVIEW -->
-          <section class="view active" id="view-studio">
-            <div class="view-header">
-              <h2>Studio console</h2>
-            </div>
-
-            <div class="status-grid">
-              <div class="ruled-block">
-                <div class="block-head">
-                  <h3>Discord bot</h3>
-                  <span class="pill" id="studio-bot-pill">Offline</span>
-                </div>
-                <p class="block-meta" id="studio-bot-detail">
-                  Not connected yet. Add your bot token in Discord bot settings.
-                </p>
-                <div class="block-actions">
-                  <button type="button" class="btn-outline" id="studio-bot-btn">Connect bot</button>
-                  <button type="button" class="btn-subtle" data-jump="discord">Configure token</button>
-                </div>
-              </div>
-
-              <div class="ruled-block">
-                <div class="block-head">
-                  <h3>Transcriber server</h3>
-                  <span class="pill" id="studio-asr-pill">Checking</span>
-                </div>
-                <p class="block-meta mono-line" id="studio-asr-url">—</p>
-                <p class="block-sub" id="studio-asr-detail">Waiting for health check...</p>
-                <div class="block-actions">
-                  <button type="button" class="btn-outline" id="studio-health-btn">Test connection</button>
-                  <button type="button" class="btn-subtle" data-jump="transcriber">Change source</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="paper-panel featured-rule" id="active-sessions-block">
-              <div class="block-head">
-                <h3>Active voice recordings</h3>
-                <span class="block-count" id="active-sessions-count">0 active</span>
-              </div>
-              <div id="active-sessions-list" class="empty-note">
-                No calls are being recorded right now. Join a voice channel in Discord and run <code>/record</code>.
-              </div>
-            </div>
-
-            <div class="ruled-block permissions-guide">
-              <div class="block-head">
-                <h3>Controlling who can use commands</h3>
-              </div>
-              <p class="prose">
-                By default, <code>/record</code>, <code>/stop</code>, and <code>/status</code> are restricted to
-                <strong>Server Administrators</strong> so random members cannot start recordings.
-              </p>
-              <p class="prose">
-                To allow specific roles or channels, open <strong>Server Settings</strong>, go to
-                <strong>Integrations</strong>, select <strong>Actually Fahmak</strong>, and add them.
-              </p>
-            </div>
-          </section>
-
-          <!-- VIEW 2: TRANSCRIBER -->
-          <section class="view" id="view-transcriber">
-            <div class="view-header">
-              <h2>Transcriber connection</h2>
-            </div>
-
-            <div class="paper-panel">
-              <div class="mode-switch" role="radiogroup" aria-label="Transcriber hosting mode">
-                <button type="button" class="mode-option active" data-asr-mode="remote">
-                  <strong>Remote or running URL</strong>
-                  <span>Link to a hosted or already-running server</span>
-                </button>
-                <button type="button" class="mode-option" data-asr-mode="local">
-                  <strong>Local server folder</strong>
-                  <span>Pick a server folder and launch it here</span>
-                </button>
-                <button type="button" class="mode-option" data-asr-mode="builtin">
-                  <strong>Built-in public model</strong>
-                  <span>Optional download, runs locally with no setup</span>
-                </button>
-              </div>
-
-              <!-- Built-in Public Model panel -->
-              <div class="mode-panel hidden" id="panel-builtin">
-                <div class="accuracy-notice" role="note">
-                  <strong>Egyptian–English benchmark (ArzEn test):</strong> Public zero-shot
-                  <code>whisper-large-v3-turbo</code> scores <strong>61.31% WER</strong> (64.24% on code-switched
-                  speech), compared to <strong>13.37% WER</strong> (14.72% fast variant) for our unreleased private
-                  model. Skip this download if you have access to the private model.
-                </div>
-
-                <div class="local-process-bar">
-                  <div>
-                    <span class="pill" id="public-model-pill">Not installed</span>
-                    <span class="proc-meta" id="public-model-meta">Standard whisper-large-v3-turbo (~800 MB download).</span>
-                  </div>
-                  <div class="block-actions">
-                    <button type="button" class="btn-amber" id="btn-install-public">Download public model</button>
-                    <button type="button" class="btn-danger" id="btn-remove-public" disabled>Remove</button>
-                  </div>
-                </div>
-
-                <div class="progress-track hidden" id="public-progress-track">
-                  <div class="progress-fill" id="public-progress-fill"></div>
-                </div>
-              </div>
-
-              <!-- Remote URL panel -->
-              <div class="mode-panel" id="panel-remote">
-                <label class="field">
-                  <span>Transcriber URL</span>
-                  <input
-                    type="url"
-                    id="input-remote-url"
-                    placeholder="http://127.0.0.1:8907"
-                    spellcheck="false"
-                  />
-                  <small>Must expose <code>/health</code> and <code>/transcribe</code> endpoints.</small>
-                </label>
-              </div>
-
-              <!-- Local Folder panel -->
-              <div class="mode-panel hidden" id="panel-local">
-                <label class="field">
-                  <span>External ASR server folder</span>
-                  <div class="picker-row">
-                    <input type="text" id="input-local-dir" spellcheck="false" />
-                    <button type="button" class="btn-outline" id="btn-pick-server-dir">Choose folder</button>
-                  </div>
-                  <small>
-                    Detects <code>start.bat</code>, <code>start.sh</code>, or <code>.venv</code> with <code>uvicorn</code>.
-                  </small>
-                </label>
-
-                <div class="two-col">
-                  <label class="field">
-                    <span>Local port</span>
-                    <input type="number" id="input-local-port" min="1024" max="65535" value="8907" />
-                  </label>
-
-                  <label class="field">
-                    <span>Custom start command (optional)</span>
-                    <input type="text" id="input-local-cmd" spellcheck="false" />
-                  </label>
-                </div>
-
-                <div class="local-process-bar">
-                  <div>
-                    <span class="pill" id="local-proc-pill">Stopped</span>
-                    <span class="proc-meta" id="local-proc-meta">Local process is not running.</span>
-                  </div>
-                  <div class="block-actions">
-                    <button type="button" class="btn-amber" id="btn-start-local">Start local server</button>
-                    <button type="button" class="btn-danger" id="btn-stop-local" disabled>Stop server</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="health-panel">
-                <div class="health-panel-info">
-                  <span class="led" id="asr-health-led"></span>
-                  <div>
-                    <strong id="asr-health-title">Checking connection...</strong>
-                    <div class="health-panel-sub" id="asr-health-sub">—</div>
-                  </div>
-                </div>
-                <div class="block-actions">
-                  <button type="button" class="btn-outline" id="btn-test-health">Test connection</button>
-                  <button type="button" class="btn-amber" id="btn-save-asr">Save transcriber settings</button>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- VIEW 3: DISCORD BOT & DEFAULTS -->
-          <section class="view" id="view-discord">
-            <div class="view-header">
-              <h2>Discord bot</h2>
-            </div>
-
-            <div class="paper-panel">
-              <label class="field">
-                <span>Discord bot token</span>
-                <div class="picker-row">
-                  <input type="password" id="input-bot-token" autocomplete="off" spellcheck="false" />
-                  <button type="button" class="btn-subtle" id="btn-toggle-token">Show</button>
-                </div>
-                <small>Stored only on this machine in your local app settings.</small>
-              </label>
-
-              <div class="two-col">
-                <label class="field">
-                  <span>Default model</span>
-                  <select id="select-whisper-variant">
-                    <option value="large">Large (highest accuracy)</option>
-                    <option value="turbo">Turbo (3x faster, lower VRAM)</option>
-                  </select>
-                </label>
-
-                <label class="field">
-                  <span>Default ASR mode</span>
-                  <select id="select-models">
-                    <option value="fused">Fused (recommended)</option>
-                    <option value="whisper">Whisper only</option>
-                    <option value="artst">ArTST only</option>
-                  </select>
-                </label>
-              </div>
-
-              <div class="two-col">
-                <label class="field">
-                  <span>Silence split (seconds)</span>
-                  <input type="number" id="input-silence-gap" step="0.1" min="0.4" max="5.0" value="1.2" />
-                  <small>Pause length before a speaker's turn is finalized.</small>
-                </label>
-
-                <label class="field">
-                  <span>Transcripts folder</span>
-                  <div class="picker-row">
-                    <input type="text" id="input-transcripts-dir" spellcheck="false" />
-                    <button type="button" class="btn-outline" id="btn-pick-transcripts-dir">Choose folder</button>
-                  </div>
-                </label>
-              </div>
-
-              <label class="checkbox-field">
-                <input type="checkbox" id="input-save-debug" />
-                <span>Save raw per-turn WAV files in transcripts folder for audio debugging</span>
-              </label>
-
-              <div class="block-actions right-align">
-                <button type="button" class="btn-amber" id="btn-save-discord">Save bot settings</button>
-              </div>
-            </div>
-          </section>
-
-          <!-- VIEW 4: SAVED TRANSCRIPTS -->
-          <section class="view" id="view-transcripts">
-            <div class="view-header split-head">
-              <h2>Saved transcripts</h2>
-              <div class="block-actions">
-                <button type="button" class="btn-outline" id="btn-refresh-transcripts">Refresh</button>
-                <button type="button" class="btn-subtle" id="btn-open-transcripts-folder">Open folder</button>
-              </div>
-            </div>
-
-            <div class="transcripts-layout">
-              <div class="transcript-list" id="transcript-list">
-                <p class="empty-note">No saved transcripts yet.</p>
-              </div>
-              <div class="transcript-preview-pane">
-                <div class="preview-toolbar">
-                  <span class="preview-filename" id="preview-filename">Select a transcript</span>
-                  <div class="block-actions">
-                    <button type="button" class="btn-subtle" id="btn-copy-transcript" disabled>Copy markdown</button>
-                    <button type="button" class="btn-subtle" id="btn-open-transcript-file" disabled>Open file</button>
-                  </div>
-                </div>
-                <div class="preview-body" id="preview-body">
-                  <p class="empty-note">Select a transcript to read it here.</p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- VIEW 5: LIVE LOGS -->
-          <section class="view" id="view-logs">
-            <div class="view-header split-head">
-              <h2>Live logs</h2>
-              <button type="button" class="btn-subtle" id="btn-clear-logs">Clear view</button>
-            </div>
-
-            <div class="log-well" id="log-well" role="log" aria-live="off"></div>
-          </section>
-        </div>
-      </main>
-
-      <!-- Dark Studio Footer Status Strip -->
-      <footer class="studio-footer">
-        <div class="shell footer-inner">
-          <div class="footer-stat">
+        <div class="sidebar-footer">
+          <div class="sidebar-stat">
             <span>Discord</span>
             <strong id="rail-bot-state">Offline</strong>
           </div>
-          <div class="footer-stat">
+          <div class="sidebar-stat">
             <span>Transcriber</span>
             <strong id="rail-asr-mode">Remote URL</strong>
           </div>
         </div>
-      </footer>
+      </aside>
+
+      <!-- Warm Parchment Main Pane -->
+      <div class="main-pane">
+        <header class="stage-bar">
+          <button
+            type="button"
+            class="health-readout"
+            id="top-health-btn"
+            title="Test transcriber connection"
+          >
+            <span class="led" id="top-health-led"></span>
+            <span class="health-copy" id="top-health-text">Checking...</span>
+          </button>
+
+          <button type="button" class="btn-amber" id="top-bot-toggle">
+            Connect bot
+          </button>
+        </header>
+
+        <main class="stage">
+          <div class="stage-inner">
+            <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+            <!-- VIEW 1: STUDIO OVERVIEW -->
+            <section class="view active" id="view-studio">
+              <div class="view-header">
+                <h2>Studio console</h2>
+              </div>
+
+              <div class="status-grid">
+                <div class="ruled-block">
+                  <div class="block-head">
+                    <h3>Discord bot</h3>
+                    <span class="pill" id="studio-bot-pill">Offline</span>
+                  </div>
+                  <p class="block-meta" id="studio-bot-detail">
+                    Not connected yet. Add your bot token in Discord bot settings.
+                  </p>
+                  <div class="block-actions">
+                    <button type="button" class="btn-outline" id="studio-bot-btn">Connect bot</button>
+                    <button type="button" class="btn-subtle" data-jump="discord">Configure token</button>
+                  </div>
+                </div>
+
+                <div class="ruled-block">
+                  <div class="block-head">
+                    <h3>Transcriber server</h3>
+                    <span class="pill" id="studio-asr-pill">Checking</span>
+                  </div>
+                  <p class="block-meta mono-line" id="studio-asr-url">—</p>
+                  <p class="block-sub" id="studio-asr-detail">Waiting for health check...</p>
+                  <div class="block-actions">
+                    <button type="button" class="btn-outline" id="studio-health-btn">Test connection</button>
+                    <button type="button" class="btn-subtle" data-jump="transcriber">Change source</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="paper-panel featured-rule" id="active-sessions-block">
+                <div class="block-head">
+                  <h3>Active voice recordings</h3>
+                  <span class="block-count" id="active-sessions-count">0 active</span>
+                </div>
+                <div id="active-sessions-list" class="empty-note">
+                  No calls are being recorded right now. Join a voice channel in Discord and run <code>/record</code>.
+                </div>
+              </div>
+
+              <div class="ruled-block permissions-guide">
+                <div class="block-head">
+                  <h3>Controlling who can use commands</h3>
+                </div>
+                <p class="prose">
+                  By default, only <strong>Server Administrators</strong> can run <code>/record</code>,
+                  <code>/stop</code>, and <code>/status</code>.
+                </p>
+                <p class="prose">
+                  To allow specific roles or channels, open <strong>Server Settings</strong>, go to
+                  <strong>Integrations</strong>, select <strong>Actually Fahmak</strong>, and add them.
+                </p>
+              </div>
+            </section>
+
+            <!-- VIEW 2: TRANSCRIBER -->
+            <section class="view" id="view-transcriber">
+              <div class="view-header">
+                <h2>Transcriber connection</h2>
+              </div>
+
+              <div class="paper-panel">
+                <div class="mode-switch" role="radiogroup" aria-label="Transcriber hosting mode">
+                  <button type="button" class="mode-option active" data-asr-mode="remote">
+                    <strong>Remote or running URL</strong>
+                    <span>Hosted or already-running server</span>
+                  </button>
+                  <button type="button" class="mode-option" data-asr-mode="local">
+                    <strong>Local server folder</strong>
+                    <span>Launch a server folder on this PC</span>
+                  </button>
+                  <button type="button" class="mode-option" data-asr-mode="builtin">
+                    <strong>Built-in public model</strong>
+                    <span>Optional download, runs locally</span>
+                  </button>
+                </div>
+
+                <!-- Built-in Public Model panel -->
+                <div class="mode-panel hidden" id="panel-builtin">
+                  <div class="accuracy-notice" role="note">
+                    <strong>Egyptian–English benchmark (ArzEn test):</strong> Public zero-shot
+                    <code>whisper-large-v3-turbo</code> scores <strong>61.31% WER</strong> (64.24% on code-switched
+                    speech), compared to <strong>13.37% WER</strong> (14.72% fast variant) for our unreleased private
+                    model. Skip this download if you have access to the private model.
+                  </div>
+
+                  <div class="local-process-bar">
+                    <div>
+                      <span class="pill" id="public-model-pill">Not installed</span>
+                      <span class="proc-meta" id="public-model-meta">Standard whisper-large-v3-turbo (~800 MB download).</span>
+                    </div>
+                    <div class="block-actions">
+                      <button type="button" class="btn-amber" id="btn-install-public">Download public model</button>
+                      <button type="button" class="btn-danger" id="btn-remove-public" disabled>Remove</button>
+                    </div>
+                  </div>
+
+                  <div class="progress-track hidden" id="public-progress-track">
+                    <div class="progress-fill" id="public-progress-fill"></div>
+                  </div>
+                </div>
+
+                <!-- Remote URL panel -->
+                <div class="mode-panel" id="panel-remote">
+                  <label class="field">
+                    <span>Transcriber URL</span>
+                    <input
+                      type="url"
+                      id="input-remote-url"
+                      placeholder="http://127.0.0.1:8907"
+                      spellcheck="false"
+                    />
+                    <small>Must expose <code>/health</code> and <code>/transcribe</code> endpoints.</small>
+                  </label>
+                </div>
+
+                <!-- Local Folder panel -->
+                <div class="mode-panel hidden" id="panel-local">
+                  <label class="field">
+                    <span>External ASR server folder</span>
+                    <div class="picker-row">
+                      <input type="text" id="input-local-dir" spellcheck="false" />
+                      <button type="button" class="btn-outline" id="btn-pick-server-dir">Choose folder</button>
+                    </div>
+                    <small>
+                      Detects <code>start.bat</code>, <code>start.sh</code>, or <code>.venv</code> with <code>uvicorn</code>.
+                    </small>
+                  </label>
+
+                  <div class="two-col">
+                    <label class="field">
+                      <span>Local port</span>
+                      <input type="number" id="input-local-port" min="1024" max="65535" value="8907" />
+                    </label>
+
+                    <label class="field">
+                      <span>Custom start command (optional)</span>
+                      <input type="text" id="input-local-cmd" spellcheck="false" />
+                    </label>
+                  </div>
+
+                  <div class="local-process-bar">
+                    <div>
+                      <span class="pill" id="local-proc-pill">Stopped</span>
+                      <span class="proc-meta" id="local-proc-meta">Local process is not running.</span>
+                    </div>
+                    <div class="block-actions">
+                      <button type="button" class="btn-amber" id="btn-start-local">Start local server</button>
+                      <button type="button" class="btn-danger" id="btn-stop-local" disabled>Stop server</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="health-panel">
+                  <div class="health-panel-info">
+                    <span class="led" id="asr-health-led"></span>
+                    <div>
+                      <strong id="asr-health-title">Checking connection...</strong>
+                      <div class="health-panel-sub" id="asr-health-sub">—</div>
+                    </div>
+                  </div>
+                  <div class="block-actions">
+                    <button type="button" class="btn-outline" id="btn-test-health">Test connection</button>
+                    <button type="button" class="btn-amber" id="btn-save-asr">Save transcriber settings</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW 3: DISCORD BOT & DEFAULTS -->
+            <section class="view" id="view-discord">
+              <div class="view-header">
+                <h2>Discord bot</h2>
+              </div>
+
+              <div class="paper-panel">
+                <label class="field">
+                  <span>Discord bot token</span>
+                  <div class="picker-row">
+                    <input type="password" id="input-bot-token" autocomplete="off" spellcheck="false" />
+                    <button type="button" class="btn-subtle" id="btn-toggle-token">Show</button>
+                  </div>
+                  <small>Stored only on this machine.</small>
+                </label>
+
+                <div class="two-col">
+                  <label class="field">
+                    <span>Default model</span>
+                    <select id="select-whisper-variant">
+                      <option value="large">Large (highest accuracy)</option>
+                      <option value="turbo">Turbo (3x faster, lower VRAM)</option>
+                    </select>
+                  </label>
+
+                  <label class="field">
+                    <span>Default ASR mode</span>
+                    <select id="select-models">
+                      <option value="fused">Fused (recommended)</option>
+                      <option value="whisper">Whisper only</option>
+                      <option value="artst">ArTST only</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="two-col">
+                  <label class="field">
+                    <span>Silence split (seconds)</span>
+                    <input type="number" id="input-silence-gap" step="0.1" min="0.4" max="5.0" value="1.2" />
+                    <small>Pause length before ending a speaker's turn.</small>
+                  </label>
+
+                  <label class="field">
+                    <span>Transcripts folder</span>
+                    <div class="picker-row">
+                      <input type="text" id="input-transcripts-dir" spellcheck="false" />
+                      <button type="button" class="btn-outline" id="btn-pick-transcripts-dir">Choose folder</button>
+                    </div>
+                  </label>
+                </div>
+
+                <label class="checkbox-field">
+                  <input type="checkbox" id="input-save-debug" />
+                  <span>Save raw per-turn WAV files in transcripts folder for audio debugging</span>
+                </label>
+
+                <div class="block-actions right-align">
+                  <button type="button" class="btn-amber" id="btn-save-discord">Save bot settings</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW 4: SAVED TRANSCRIPTS -->
+            <section class="view" id="view-transcripts">
+              <div class="view-header split-head">
+                <h2>Saved transcripts</h2>
+                <div class="block-actions">
+                  <button type="button" class="btn-outline" id="btn-refresh-transcripts">Refresh</button>
+                  <button type="button" class="btn-subtle" id="btn-open-transcripts-folder">Open folder</button>
+                </div>
+              </div>
+
+              <div class="transcripts-layout">
+                <div class="transcript-list" id="transcript-list">
+                  <p class="empty-note">No saved transcripts yet.</p>
+                </div>
+                <div class="transcript-preview-pane">
+                  <div class="preview-toolbar">
+                    <span class="preview-filename" id="preview-filename">Select a transcript</span>
+                    <div class="block-actions">
+                      <button type="button" class="btn-subtle" id="btn-copy-transcript" disabled>Copy markdown</button>
+                      <button type="button" class="btn-subtle" id="btn-open-transcript-file" disabled>Open file</button>
+                    </div>
+                  </div>
+                  <div class="preview-body" id="preview-body">
+                    <p class="empty-note">Select a transcript to read it here.</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW 5: LIVE LOGS -->
+            <section class="view" id="view-logs">
+              <div class="view-header split-head">
+                <h2>Live logs</h2>
+                <button type="button" class="btn-subtle" id="btn-clear-logs">Clear view</button>
+              </div>
+
+              <div class="log-well" id="log-well" role="log" aria-live="off"></div>
+            </section>
+          </div>
+        </main>
+      </div>
     </div>
 
     <script src="app.js"></script>
