@@ -97,3 +97,7 @@ npm run dist:linux
 npm test
 npm run check-voice
 ```
+
+## License
+
+Licensed under the [MIT License](LICENSE).
