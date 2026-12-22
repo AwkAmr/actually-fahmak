@@ -46,7 +46,7 @@ function populateConfigForm(cfg) {
   setAsrModeUI(cfg.asrMode);
   $("input-remote-url").value = cfg.remoteAsrUrl || "";
   $("input-local-dir").value = cfg.localServerDir || "";
-  $("input-local-port").value = cfg.localPort || 8000;
+  $("input-local-port").value = cfg.localPort || 8907;
   $("input-local-cmd").value = cfg.localServerCommand || "";
 
   $("input-bot-token").value = cfg.discordBotToken || "";
@@ -308,7 +308,7 @@ async function saveTranscriberSettings() {
     asrMode: getSelectedAsrMode(),
     remoteAsrUrl: $("input-remote-url").value.trim(),
     localServerDir: $("input-local-dir").value.trim(),
-    localPort: Number($("input-local-port").value) || 8000,
+    localPort: Number($("input-local-port").value) || 8907,
     localServerCommand: $("input-local-cmd").value.trim(),
   });
   state.config = res.config;
@@ -354,7 +354,7 @@ async function bootstrap() {
     const mode = getSelectedAsrMode();
     const probeUrl =
       mode === "local"
-        ? `http://127.0.0.1:${Number($("input-local-port").value) || 8000}`
+        ? `http://127.0.0.1:${Number($("input-local-port").value) || 8907}`
         : $("input-remote-url").value.trim();
     const health = await window.fahmak.checkAsrHealth(probeUrl || undefined);
     renderAsrHealth(health);

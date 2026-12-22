@@ -15,12 +15,12 @@ import { ASRClient } from "./asrClient.js";
  * Resolve how to launch an external ASR server directory across Windows and Linux/macOS.
  * Keeps all ASR implementation details outside this repository.
  */
-export function resolveLocalServerSpawn({ dir, command = "", port = 8000, platform = process.platform }) {
+export function resolveLocalServerSpawn({ dir, command = "", port = 8907, platform = process.platform }) {
   const cleanDir = String(dir || "").trim();
   if (!cleanDir) {
     throw new Error("Select a local ASR server folder first.");
   }
-  const cleanPort = Number(port) || 8000;
+  const cleanPort = Number(port) || 8907;
   const custom = String(command || "").trim();
 
   if (custom) {
@@ -152,17 +152,35 @@ export class ASRManager extends EventEmitter {
       const client = new ASRClient(cleanUrl);
       const data = await client.health();
       const latencyMs = Date.now() - start;
-      this.lastHealth = {
-        ok: true,
-        url: cleanUrl,
-        latencyMs,
-        whisperVariants: Array.isArray(data.whisper_variants) ? data.whisper_variants : [],
-        mock: data.mock ?? null,
-        error: null,
-        checkedAt: new Date().toISOString(),
-      };
-      if (this.processState.state === "starting" && this.processState.url === cleanUrl) {
-        this._setProcessState({ state: "running", lastError: null });
+      const isCompatibleAsr =
+        data !== null &&
+        typeof data === "object" &&
+        Array.isArray(data.whisper_variants) &&
+        typeof data.mock === "boolean";
+
+      if (!isCompatibleAsr) {
+        this.lastHealth = {
+          ok: false,
+          url: cleanUrl,
+          latencyMs,
+          whisperVariants: [],
+          mock: null,
+          error: "Server responded to /health, but it is not a compatible ASR server.",
+          checkedAt: new Date().toISOString(),
+        };
+      } else {
+        this.lastHealth = {
+          ok: true,
+          url: cleanUrl,
+          latencyMs,
+          whisperVariants: data.whisper_variants,
+          mock: data.mock,
+          error: null,
+          checkedAt: new Date().toISOString(),
+        };
+        if (this.processState.state === "starting" && this.processState.url === cleanUrl) {
+          this._setProcessState({ state: "running", lastError: null });
+        }
       }
     } catch (err) {
       this.lastHealth = {
@@ -180,7 +198,7 @@ export class ASRManager extends EventEmitter {
     return this.getLastHealth();
   }
 
-  startHealthMonitor(urlProvider, intervalMs = 6000) {
+  startHealthMonitor(urlProvider, intervalMs = 15_000) {
     this.stopHealthMonitor();
     this._monitorUrlProvider = urlProvider;
     const tick = () => {
@@ -198,13 +216,13 @@ export class ASRManager extends EventEmitter {
     }
   }
 
-  async startLocal({ dir, command = "", port = 8000 }) {
+  async startLocal({ dir, command = "", port = 8907 }) {
     if (this.child) {
       return this.getProcessState();
     }
 
     const spec = resolveLocalServerSpawn({ dir, command, port });
-    const url = `http://127.0.0.1:${Number(port) || 8000}`;
+    const url = `http://127.0.0.1:${Number(port) || 8907}`;
     this._log("info", `Launching local ASR server in ${spec.cwd}: ${spec.display}`);
     this._setProcessState({ state: "starting", pid: null, dir: spec.cwd, url, lastError: null });
 

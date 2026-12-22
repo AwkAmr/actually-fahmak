@@ -96,7 +96,7 @@ export class ActuallyFahmakBot extends EventEmitter {
   constructor(options = {}) {
     super();
     this.token = (options.token || "").trim();
-    this.asrApiUrl = (options.asrApiUrl || "http://127.0.0.1:8000").replace(/\/+$/, "");
+    this.asrApiUrl = (options.asrApiUrl || "http://127.0.0.1:8907").replace(/\/+$/, "");
     this.defaultWhisperVariant = options.defaultWhisperVariant || "large";
     this.defaultModels = options.defaultModels || "fused";
     this.silenceGapMs = Math.round(Number(options.silenceGapSeconds ?? 1.2) * 1000);

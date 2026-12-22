@@ -8,7 +8,7 @@ import { ActuallyFahmakBot } from "./bot.js";
 
 const bot = new ActuallyFahmakBot({
   token: process.env.DISCORD_BOT_TOKEN,
-  asrApiUrl: process.env.ASR_API_URL || "http://127.0.0.1:8000",
+  asrApiUrl: process.env.ASR_API_URL || "http://127.0.0.1:8907",
   defaultWhisperVariant: process.env.DEFAULT_WHISPER_VARIANT || "large",
   defaultModels: process.env.DEFAULT_MODELS || "fused",
   silenceGapSeconds: Number(process.env.SILENCE_GAP_SECONDS || "1.2"),

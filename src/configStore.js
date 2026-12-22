@@ -16,16 +16,18 @@ export function defaultConfigPath() {
   return path.join(xdg, "actually-fahmak", "config.json");
 }
 
+export const DEFAULT_LOCAL_PORT = 8907;
+
 export function buildDefaultConfig(env = process.env, fallbackTranscriptsDir = null) {
   const defaultTranscripts =
     env.TRANSCRIPTS_DIR || fallbackTranscriptsDir || path.join(os.homedir(), "ActuallyFahmak-Transcripts");
   return {
     discordBotToken: (env.DISCORD_BOT_TOKEN || "").trim(),
     asrMode: "remote", // "remote" | "local"
-    remoteAsrUrl: (env.ASR_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, ""),
+    remoteAsrUrl: (env.ASR_API_URL || `http://127.0.0.1:${DEFAULT_LOCAL_PORT}`).replace(/\/+$/, ""),
     localServerDir: "",
     localServerCommand: "",
-    localPort: 8000,
+    localPort: DEFAULT_LOCAL_PORT,
     defaultWhisperVariant: env.DEFAULT_WHISPER_VARIANT || "large",
     defaultModels: env.DEFAULT_MODELS || "fused",
     silenceGapSeconds: Number(env.SILENCE_GAP_SECONDS || "1.2"),
@@ -38,10 +40,10 @@ export function buildDefaultConfig(env = process.env, fallbackTranscriptsDir = n
 
 export function getActiveAsrUrl(config) {
   if (config.asrMode === "local") {
-    const port = Number(config.localPort) || 8000;
+    const port = Number(config.localPort) || DEFAULT_LOCAL_PORT;
     return `http://127.0.0.1:${port}`;
   }
-  return String(config.remoteAsrUrl || "http://127.0.0.1:8000").trim().replace(/\/+$/, "");
+  return String(config.remoteAsrUrl || `http://127.0.0.1:${DEFAULT_LOCAL_PORT}`).trim().replace(/\/+$/, "");
 }
 
 export class ConfigStore {
@@ -73,7 +75,7 @@ export class ConfigStore {
 
   _sanitize(cfg, defaults) {
     const asrMode = cfg.asrMode === "local" ? "local" : "remote";
-    const localPort = Math.min(65535, Math.max(1024, Number(cfg.localPort) || 8000));
+    const localPort = Math.min(65535, Math.max(1024, Number(cfg.localPort) || DEFAULT_LOCAL_PORT));
     const silenceGapSeconds = Math.min(10, Math.max(0.3, Number(cfg.silenceGapSeconds) || 1.2));
     const defaultWhisperVariant = cfg.defaultWhisperVariant === "turbo" ? "turbo" : "large";
     const defaultModels = ["fused", "whisper", "artst"].includes(cfg.defaultModels)

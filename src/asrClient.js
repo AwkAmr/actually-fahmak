@@ -52,7 +52,7 @@ export function parseNdjsonResponse(body, preferredModel = "fused") {
 }
 
 export class ASRClient {
-  constructor(baseUrl = "http://127.0.0.1:8000", timeoutMs = 180_000) {
+  constructor(baseUrl = "http://127.0.0.1:8907", timeoutMs = 180_000) {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
     this.timeoutMs = timeoutMs;
   }

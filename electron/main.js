@@ -69,7 +69,7 @@ async function initServices() {
   asrManager.on("health", (health) => sendToRenderer("event:asrHealth", health));
   asrManager.on("process", (proc) => sendToRenderer("event:asrProcess", proc));
 
-  asrManager.startHealthMonitor(() => getActiveAsrUrl(currentConfig), 6000);
+  asrManager.startHealthMonitor(() => getActiveAsrUrl(currentConfig), 15_000);
 }
 
 function createWindow() {

@@ -15,7 +15,7 @@ test("ConfigStore saves, loads, sanitizes, and resolves active ASR URL", async (
 
   const initial = await store.load();
   assert.equal(initial.asrMode, "remote");
-  assert.equal(getActiveAsrUrl(initial), "http://127.0.0.1:8000");
+  assert.equal(getActiveAsrUrl(initial), "http://127.0.0.1:8907");
 
   const updated = await store.save({
     asrMode: "remote",
@@ -92,6 +92,28 @@ test("ASRManager.checkHealth reports online status, variants, and offline errors
   const offline = await manager.checkHealth(`http://127.0.0.1:${port}`);
   assert.equal(offline.ok, false);
   assert.ok(offline.error);
+});
+
+test("ASRManager.checkHealth rejects unrelated apps that return generic /health JSON", async () => {
+  const otherApp = http.createServer((req, res) => {
+    if (req.url === "/health") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ status: "ok" }));
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  await new Promise((resolve) => otherApp.listen(0, "127.0.0.1", resolve));
+  const { port } = otherApp.address();
+  const manager = new ASRManager();
+
+  const result = await manager.checkHealth(`http://127.0.0.1:${port}`);
+  assert.equal(result.ok, false);
+  assert.match(result.error, /not a compatible ASR server/i);
+
+  await new Promise((resolve) => otherApp.close(resolve));
 });
 
 test("listTranscripts returns only .md files sorted newest first", async () => {
