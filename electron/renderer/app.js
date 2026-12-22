@@ -111,7 +111,7 @@ function renderBotStatus(status) {
     pill.textContent = "Offline";
     $("rail-bot-state").textContent = "Offline";
     $("studio-bot-detail").textContent =
-      "Not connected yet. Add your bot token in Discord bot settings, then click Connect bot.";
+      "Not connected yet. Add your bot token in Discord bot settings.";
   }
 
   // Active sessions
@@ -130,7 +130,7 @@ function renderBotStatus(status) {
       const dur = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
       row.innerHTML = `
         <div><strong>#${escapeHtml(s.channelName)}</strong> <span style="color:var(--ink-muted)">(${escapeHtml(s.guildName)})</span></div>
-        <div class="mono-line">${dur} | ${escapeHtml(s.models)}/${escapeHtml(s.whisperVariant)} | ${s.turns} turns</div>
+        <div class="mono-line">${dur}, ${s.turns} turns (${escapeHtml(s.models)}/${escapeHtml(s.whisperVariant)})</div>
       `;
       listEl.appendChild(row);
     }
@@ -165,7 +165,7 @@ function renderAsrHealth(health) {
     studioPill.textContent = "Online";
     studioDetail.textContent = `Healthy (${health.latencyMs} ms). Loaded models: ${variants}.`;
     asrTitle.textContent = `Connected (${health.latencyMs} ms)`;
-    asrSub.textContent = `Endpoint ${health.url} is healthy. Loaded variants: ${variants}.`;
+    asrSub.textContent = `Endpoint ${health.url} is healthy. Loaded models: ${variants}.`;
   } else {
     topLed.classList.add("offline");
     asrLed.classList.add("offline");
@@ -254,7 +254,7 @@ async function refreshTranscripts() {
     if (item.path === state.selectedTranscriptPath) btn.classList.add("active");
     const dateStr = new Date(item.updatedAt).toLocaleString();
     const kb = (item.sizeBytes / 1024).toFixed(1);
-    btn.innerHTML = `<strong>${escapeHtml(item.filename)}</strong><small>${escapeHtml(dateStr)} — ${kb} KB</small>`;
+    btn.innerHTML = `<strong>${escapeHtml(item.filename)}</strong><small>${escapeHtml(dateStr)}, ${kb} KB</small>`;
     btn.addEventListener("click", () => selectTranscript(item));
     list.appendChild(btn);
   }

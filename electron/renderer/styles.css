@@ -300,16 +300,10 @@ code {
 }
 
 .view-header h2 {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
-}
-
-.view-lead {
-  margin: 0;
-  color: var(--ink-muted);
-  max-width: 68ch;
 }
 
 .status-grid {
