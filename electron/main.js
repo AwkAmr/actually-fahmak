@@ -275,11 +275,6 @@ function registerIpc() {
     return { ok: true, error: null, fallback: null };
   });
 
-  ipcMain.handle("app:quit", async () => {
-    app.quit();
-    return true;
-  });
-
   ipcMain.handle("logs:get", async () => logBuffer.slice());
 
   ipcMain.handle("shell:openExternal", async (_event, url) => {

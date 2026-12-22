@@ -35,7 +35,6 @@ contextBridge.exposeInMainWorld("fahmak", {
 
   getLogs: () => ipcRenderer.invoke("logs:get"),
   openExternal: (url) => ipcRenderer.invoke("shell:openExternal", url),
-  quitApp: () => ipcRenderer.invoke("app:quit"),
 
   onBotStatus: (cb) => subscribe("event:botStatus", cb),
   onAsrHealth: (cb) => subscribe("event:asrHealth", cb),

@@ -496,7 +496,6 @@ async function bootstrap() {
   });
 
   $("btn-save-settings").addEventListener("click", saveAppSettings);
-  $("btn-quit-app").addEventListener("click", () => window.fahmak.quitApp());
 
   $("btn-clear-logs").addEventListener("click", () => {
     $("log-well").innerHTML = "";
