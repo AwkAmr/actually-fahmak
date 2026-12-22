@@ -15,6 +15,7 @@ import { ASRManager } from "../src/asrManager.js";
 import { ActuallyFahmakBot, BOT_DISPLAY_NAME } from "../src/bot.js";
 import { ConfigStore, getActiveAsrUrl, listTranscripts } from "../src/configStore.js";
 import { PublicTranscriber } from "../src/publicTranscriber.js";
+import { renderTranscriptHtml } from "../src/transcript.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MAX_LOGS = 300;
@@ -247,7 +248,8 @@ function registerIpc() {
     if (!resolvedFile.startsWith(resolvedDir + path.sep)) {
       throw new Error("Transcript path is outside the configured transcripts folder.");
     }
-    return fs.readFile(resolvedFile, "utf-8");
+    const raw = await fs.readFile(resolvedFile, "utf-8");
+    return { raw, html: renderTranscriptHtml(raw) };
   });
 
   ipcMain.handle("transcripts:openFolder", async () => {
