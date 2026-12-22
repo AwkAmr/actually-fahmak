@@ -78,26 +78,30 @@ code {
 
 .signal-bars {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 3px;
-  height: 24px;
-  padding: 3px 5px;
+  height: 28px;
+  padding: 4px 7px;
   background: var(--bg-well);
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 6px;
 }
 
 .signal-bars span {
   width: 3px;
-  height: 6px;
   border-radius: 2px;
   background: var(--ink-muted);
   transition: height 0.25s ease, background-color 0.25s ease;
 }
 
+.signal-bars span:nth-child(1) { height: 7px; }
+.signal-bars span:nth-child(2) { height: 15px; }
+.signal-bars span:nth-child(3) { height: 10px; }
+.signal-bars span:nth-child(4) { height: 18px; }
+.signal-bars span:nth-child(5) { height: 9px; }
+
 .signal-bars.online span {
   background: var(--accent-amber);
-  height: 11px;
 }
 
 .signal-bars.recording span {
@@ -130,17 +134,20 @@ code {
 
 .brand-name {
   margin: 0;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
 }
 
 .brand-arabic {
   font-family: var(--font-ar);
-  font-size: 15px;
+  font-size: 19px;
   font-weight: 700;
   color: var(--accent-amber);
-  opacity: 0.92;
+  letter-spacing: 0;
 }
 
 .strip-controls {
