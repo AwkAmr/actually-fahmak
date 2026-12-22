@@ -8,7 +8,7 @@ import test from "node:test";
 import { ASRManager, resolveLocalServerSpawn } from "../src/asrManager.js";
 import { DISCORD_BYTES_PER_SEC, pcmToWav, wavToFloat3216k } from "../src/audio.js";
 import { ConfigStore, getActiveAsrUrl, listTranscripts } from "../src/configStore.js";
-import { PublicTranscriber } from "../src/publicTranscriber.js";
+import { PublicTranscriber, computePoliteThreadCount } from "../src/publicTranscriber.js";
 
 test("ConfigStore saves, loads, sanitizes, and resolves active ASR URL", async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "af-config-"));
@@ -152,4 +152,12 @@ test("PublicTranscriber reports not_installed by default and rejects health unti
   assert.equal(status.state, "not_installed");
   await assert.rejects(() => pub.health(), /not installed/i);
   await fs.rm(tmpDir, { recursive: true, force: true });
+});
+
+test("computePoliteThreadCount caps CPU threads to half cores (max 4, min 1)", () => {
+  assert.equal(computePoliteThreadCount(1), 1);
+  assert.equal(computePoliteThreadCount(2), 1);
+  assert.equal(computePoliteThreadCount(4), 2);
+  assert.equal(computePoliteThreadCount(8), 4);
+  assert.equal(computePoliteThreadCount(16), 4);
 });

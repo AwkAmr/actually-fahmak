@@ -7,6 +7,7 @@
 import { spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 import { ASRClient } from "./asrClient.js";
@@ -233,6 +234,13 @@ export class ASRManager extends EventEmitter {
       windowsHide: true,
     });
     this.child = child;
+    if (child.pid) {
+      try {
+        os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
+      } catch {
+        // Best-effort OS priority lowering; ignore if restricted by OS policy.
+      }
+    }
     this._setProcessState({ pid: child.pid ?? null });
 
     const forwardLines = (level) => (chunk) => {
