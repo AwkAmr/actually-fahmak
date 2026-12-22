@@ -139,7 +139,7 @@ function createWindow() {
     minHeight: 620,
     title: BOT_DISPLAY_NAME,
     icon: path.join(__dirname, "..", "build", "icon.png"),
-    backgroundColor: "#0E141B",
+    backgroundColor: "#0a151c",
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
